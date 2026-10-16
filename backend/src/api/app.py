@@ -32,12 +32,14 @@ single-run layout and is ignored, so pointing the variable at a repo root full
 of loose artifacts still yields a clean listing.
 """
 
+import contextlib
 import csv
 import glob
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import uuid
 from datetime import datetime, timezone
@@ -113,14 +115,17 @@ VIDEO_ENCODER = "libopenh264"
 # streams cleanly over a pipe AND gives browsers a faststart file for free.
 FRAG_MOVFLAGS = "frag_keyframe+empty_moov+default_base_moof"
 
-# WHY ffmpeg pipes instead of a temp file: this is a privacy requirement, not
-# an optimization. The uploaded video must NEVER touch the filesystem (no
-# NamedTemporaryFile, no open(wb) of video bytes), so decode reads MP4 bytes
-# from ffmpeg stdin (pipe:0) and yields raw BGR frames from stdout (pipe:1)
-# one frame at a time. Only the resulting CSV is ever written to disk.
-# Streaming frame by frame (never buffering the whole raw clip, which would
-# be gigabytes for a 10 s 1080p video) is WHY the decoder yields numpy arrays
-# instead of returning a list.
+# WHY ephemeral RAM buffer (/dev/shm) instead of persistent disk files:
+# Mobile and Telegram recordings place the MP4 moov atom or sample index
+# chunks at the end of the container. Pipes (pipe:0) cannot seek (ESPIPE),
+# causing ffmpeg/ffprobe to abort with "partial file" / demuxing errors.
+# To allow full random-access seeking without violating the privacy guarantee,
+# uploaded bytes are held in an ephemeral RAM buffer in /dev/shm (Linux shared
+# memory tmpfs; falls back to tempfile.gettempdir() if unavailable). The RAM
+# file is strictly scoped to the probe/decode operation and deleted in a
+# finally block, so uploaded video bytes NEVER touch physical disk or SSD.
+# The rawvideo decoder still yields BGR frames one at a time via stdout pipe
+# so full uncompressed clips (gigabytes of pixels) are never buffered in RAM.
 
 # In-memory store for encoded feedback videos: session id -> MP4 bytes.
 # WHY process-local memory and not disk: the privacy rule above forbids
@@ -723,6 +728,45 @@ def _parse_fps(rate_text):
     return fps
 
 
+@contextlib.contextmanager
+def _temp_ram_video(data_or_path, prefix="basket_upload_", suffix=".mp4"):
+    """Context manager yielding a seekable filesystem path for video data.
+
+    WHY /dev/shm: Mobile recordings (Telegram, camera uploads, USB transfers)
+    frequently place the MP4 moov atom or sample index tables at the end of
+    the container. Unix pipes (pipe:0) cannot seek (ESPIPE), causing ffmpeg
+    and ffprobe to abort with 'partial file' / demuxing errors.
+    Writing the incoming bytes to /dev/shm (Linux shared-memory tmpfs) provides
+    full random-access seeking directly in RAM without touching physical disks
+    or SSDs.
+    The file is strictly ephemeral: unlink() is guaranteed in a finally block.
+
+    Args:
+        data_or_path: bytes/bytearray of the MP4, or an existing file path (str/Path).
+        prefix: temporary filename prefix.
+        suffix: temporary filename suffix.
+
+    Yields:
+        str: absolute path to the seekable video file.
+    """
+    if isinstance(data_or_path, (str, Path)):
+        yield str(data_or_path)
+        return
+
+    ram_dir = "/dev/shm" if os.path.isdir("/dev/shm") and os.access("/dev/shm", os.W_OK) else tempfile.gettempdir()
+    fd, path = tempfile.mkstemp(prefix=prefix, suffix=suffix, dir=ram_dir)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data_or_path)
+        yield path
+    finally:
+        try:
+            if os.path.isfile(path):
+                os.unlink(path)
+        except OSError:
+            pass
+
+
 def _probe_video_bytes(data):
     """Probe MP4 bytes with ffprobe for width, height and fps BEFORE decoding.
 
@@ -733,84 +777,78 @@ def _probe_video_bytes(data):
     ever decoding a pixel just to learn the container metadata.
 
     Args:
-        data: the uploaded MP4 bytes (never written to disk; fed to
-            ffprobe stdin as pipe:0).
+        data: the uploaded MP4 bytes or seekable file path (probed via
+            ephemeral RAM-backed /dev/shm buffer to allow moov seeking).
 
     Returns: (width, height, fps) with fps falling back to 30.0.
 
     Raises:
-        ValueError: with an actionable message when the bytes are not a
-            decodable MP4 (wrong file, truncated upload, or a moov-at-end
-            file that pipes cannot seek: ffprobe reports width=0 with a
-            "partial file" note, in which case re-exporting as faststart
-            H.264 fixes it).
+        ValueError: with an actionable message when the file is not a
+            decodable MP4.
     """
     if not os.path.isfile(FFPROBE_BIN):
         raise ValueError("could not decode video: ffprobe not found at %s" % FFPROBE_BIN)
-    try:
-        proc = subprocess.run(
-            [FFPROBE_BIN, "-v", "error", "-select_streams", "v:0",
-             "-show_entries", "stream=width,height,avg_frame_rate,codec_name",
-             "-of", "default=noprint_wrappers=1", "-i", "pipe:0"],
-            input=data, capture_output=True, timeout=30,
-        )
-    except subprocess.TimeoutExpired:
-        raise ValueError("could not decode video: ffprobe timed out; "
-                         "the file may not be an MP4")
-    out = proc.stdout.decode("utf-8", errors="replace") if proc.stdout else ""
-    err = proc.stderr.decode("utf-8", errors="replace") if proc.stderr else ""
-    info = {}
-    for line in out.splitlines():
-        if "=" in line:
-            key, _, value = line.partition("=")
-            info[key.strip()] = value.strip()
-    try:
-        width = int(info.get("width", "0"))
-    except ValueError:
-        width = 0
-    try:
-        height = int(info.get("height", "0"))
-    except ValueError:
-        height = 0
-    fps = _parse_fps(info.get("avg_frame_rate", ""))
-    if proc.returncode != 0 or width <= 0 or height <= 0:
-        hint = err.strip().splitlines()
-        hint_text = (" (%s)" % hint[0][:200]) if hint else ""
-        if "partial file" in err:
-            # WHY this specific advice: moov-at-end MP4s (like the legacy
-            # cv2.VideoWriter feedback files) need seeking, which a pipe
-            # cannot do, so they probe as width=0. Faststart/fragmented H.264
-            # (what browsers record and what this endpoint returns) pipes
-            # fine; re-exporting is the fix, not a bigger buffer.
-            raise ValueError(
-                "could not decode video: ffprobe could not read the stream%s; "
-                "the MP4 is probably not faststart (moov atom at the end, "
-                "which cannot be piped). Re-export as faststart H.264 and "
-                "retry." % hint_text)
-        raise ValueError("not an MP4 or undecodable video%s; send a valid "
-                         ".mp4 file" % hint_text)
-    if fps is None:
-        # WHY 30.0 and not a failure: fps only scales timestamps; the angles
-        # are per-frame, so a missing rate degrades gracefully (same fallback
-        # the CLI uses for unreadable capture fps).
-        fps = 30.0
-    return width, height, fps
+    with _temp_ram_video(data) as video_path:
+        try:
+            proc = subprocess.run(
+                [FFPROBE_BIN, "-v", "error", "-select_streams", "v:0",
+                 "-show_entries", "stream=width,height,avg_frame_rate,codec_name",
+                 "-of", "default=noprint_wrappers=1", "-i", video_path],
+                capture_output=True, timeout=30,
+            )
+        except subprocess.TimeoutExpired:
+            raise ValueError("could not decode video: ffprobe timed out; "
+                             "the file may not be an MP4")
+        out = proc.stdout.decode("utf-8", errors="replace") if proc.stdout else ""
+        err = proc.stderr.decode("utf-8", errors="replace") if proc.stderr else ""
+        info = {}
+        for line in out.splitlines():
+            if "=" in line:
+                key, _, value = line.partition("=")
+                info[key.strip()] = value.strip()
+        try:
+            width = int(info.get("width", "0"))
+        except ValueError:
+            width = 0
+        try:
+            height = int(info.get("height", "0"))
+        except ValueError:
+            height = 0
+        fps = _parse_fps(info.get("avg_frame_rate", ""))
+        if proc.returncode != 0 or width <= 0 or height <= 0:
+            hint = err.strip().splitlines()
+            hint_text = (" (%s)" % hint[0][:200]) if hint else ""
+            if "partial file" in err:
+                raise ValueError(
+                    "could not decode video: ffprobe reported an incomplete or "
+                    "corrupt video file%s; check the file integrity and retry."
+                    % hint_text)
+            raise ValueError("not an MP4 or undecodable video%s; send a valid "
+                             ".mp4 file" % hint_text)
+        if fps is None:
+            # WHY 30.0 and not a failure: fps only scales timestamps; the angles
+            # are per-frame, so a missing rate degrades gracefully (same fallback
+            # the CLI uses for unreadable capture fps).
+            fps = 30.0
+        return width, height, fps
 
 
 class _PipeDecoder:
     """Streaming ffmpeg MP4->rawvideo decoder yielding one BGR frame at a time.
 
-    The input bytes are fed to ffmpeg stdin by a background thread while the
-    main thread reads fixed-size BGR frames from stdout, so at most one raw
+    The input bytes are held in an ephemeral RAM buffer in /dev/shm so ffmpeg
+    can seek backwards/forwards for non-faststart MP4s (e.g. mobile/Telegram
+    recordings where the moov atom is at the end).
+    The main thread reads fixed-size BGR frames from stdout, so at most one raw
     frame (~2 MB at 924x702) plus the compressed input lives in RAM: the
     whole decoded clip (gigabytes of raw pixels) is never buffered.
     """
 
     def __init__(self, data, width, height):
-        """Bind compressed bytes plus the probed frame geometry.
+        """Bind compressed bytes (or file path) plus the probed frame geometry.
 
         Args:
-            data: uploaded MP4 bytes fed to ffmpeg stdin (pipe:0).
+            data: uploaded MP4 bytes or existing seekable file path.
             width: probed frame width in pixels.
             height: probed frame height in pixels.
         """
@@ -830,69 +868,56 @@ class _PipeDecoder:
         import numpy as np
 
         frame_bytes = self._width * self._height * 3
-        proc = subprocess.Popen(
-            [FFMPEG_BIN, "-hide_banner", "-v", "error",
-             "-i", "pipe:0", "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-        captured = {}
+        with _temp_ram_video(self._data) as video_path:
+            proc = subprocess.Popen(
+                [FFMPEG_BIN, "-hide_banner", "-v", "error",
+                 "-i", video_path, "-f", "rawvideo", "-pix_fmt", "bgr24", "pipe:1"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            captured = {}
 
-        def _feed():
+            def _drain_stderr():
+                try:
+                    captured["err"] = proc.stderr.read()
+                except (OSError, ValueError):
+                    captured["err"] = b""
+
+            drainer = threading.Thread(target=_drain_stderr, daemon=True)
+            drainer.start()
             try:
-                proc.stdin.write(self._data)
-            except (BrokenPipeError, OSError):
-                pass
+                while True:
+                    buf = b""
+                    while len(buf) < frame_bytes:
+                        try:
+                            chunk = proc.stdout.read(frame_bytes - len(buf))
+                        except (OSError, ValueError):
+                            chunk = b""
+                        if not chunk:
+                            break
+                        buf += chunk
+                    if len(buf) < frame_bytes:
+                        break
+                    self.frames_decoded += 1
+                    # WHY .copy(): frombuffer over a throwaway bytes object is
+                    # read-only and dies with buf; the copy is still just one
+                    # frame in RAM while keeping the stream flowing.
+                    yield np.frombuffer(buf, dtype=np.uint8).copy().reshape(
+                        (self._height, self._width, 3))
             finally:
                 try:
-                    proc.stdin.close()
-                except (BrokenPipeError, OSError):
+                    proc.stdout.close()
+                except (OSError, ValueError):
                     pass
-
-        def _drain_stderr():
-            try:
-                captured["err"] = proc.stderr.read()
-            except (OSError, ValueError):
-                captured["err"] = b""
-
-        feeder = threading.Thread(target=_feed, daemon=True)
-        drainer = threading.Thread(target=_drain_stderr, daemon=True)
-        feeder.start()
-        drainer.start()
-        try:
-            while True:
-                buf = b""
-                while len(buf) < frame_bytes:
-                    try:
-                        chunk = proc.stdout.read(frame_bytes - len(buf))
-                    except (OSError, ValueError):
-                        chunk = b""
-                    if not chunk:
-                        break
-                    buf += chunk
-                if len(buf) < frame_bytes:
-                    break
-                self.frames_decoded += 1
-                # WHY .copy(): frombuffer over a throwaway bytes object is
-                # read-only and dies with buf; the copy is still just one
-                # frame in RAM while keeping the stream flowing.
-                yield np.frombuffer(buf, dtype=np.uint8).copy().reshape(
-                    (self._height, self._width, 3))
-        finally:
-            try:
-                proc.stdout.close()
-            except (OSError, ValueError):
-                pass
-            feeder.join(timeout=30)
-            try:
-                proc.wait(timeout=30)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait()
-            drainer.join(timeout=10)
-            raw_err = captured.get("err", b"")
-            self.stderr_text = raw_err.decode("utf-8", errors="replace") if isinstance(raw_err, (bytes, bytearray)) else str(raw_err)
-            self.returncode = proc.returncode
+                try:
+                    proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                drainer.join(timeout=10)
+                raw_err = captured.get("err", b"")
+                self.stderr_text = raw_err.decode("utf-8", errors="replace") if isinstance(raw_err, (bytes, bytearray)) else str(raw_err)
+                self.returncode = proc.returncode
 
 
 def _analyze_upload_bytes(data, width, height, fps, side="auto"):

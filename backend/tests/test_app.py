@@ -20,6 +20,8 @@ from src.api.app import (
     _VIDEO_LOCK,
     _VIDEO_STORE,
     _analyze_upload_bytes,
+    _probe_video_bytes,
+    _temp_ram_video,
     create_app,
 )
 
@@ -287,6 +289,40 @@ class TestApp(unittest.TestCase):
         """Origin header from localhost receives CORS response headers."""
         res = self.client.get("/api/health", headers={"Origin": "http://localhost:5173"})
         self.assertEqual(res.headers.get("Access-Control-Allow-Origin"), "http://localhost:5173")
+
+    def test_temp_ram_video_creates_and_unlinks(self):
+        """_temp_ram_video creates an ephemeral file in RAM and guarantees unlinking."""
+        payload = b"mp4-fake-bytes-123456"
+        file_path = None
+        with _temp_ram_video(payload) as p:
+            file_path = p
+            self.assertTrue(os.path.isfile(file_path))
+            with open(file_path, "rb") as f:
+                self.assertEqual(f.read(), payload)
+        # Guaranteed unlinked after exiting context manager
+        self.assertFalse(os.path.exists(file_path))
+
+    def test_temp_ram_video_with_existing_path_passthrough(self):
+        """_temp_ram_video with an existing string/Path yields it directly without deleting."""
+        with tempfile.NamedTemporaryFile(delete=False) as tf:
+            tf.write(b"existing-video")
+            existing_path = tf.name
+
+        try:
+            with _temp_ram_video(existing_path) as p:
+                self.assertEqual(p, existing_path)
+                self.assertTrue(os.path.isfile(p))
+            # Must NOT be deleted because it was passed as a pre-existing path
+            self.assertTrue(os.path.isfile(existing_path))
+        finally:
+            if os.path.exists(existing_path):
+                os.unlink(existing_path)
+
+    def test_probe_video_bytes_invalid_raises_value_error(self):
+        """_probe_video_bytes raises ValueError when bytes are not a valid MP4."""
+        with self.assertRaises(ValueError) as ctx:
+            _probe_video_bytes(b"not-a-valid-mp4-file")
+        self.assertIn("not an MP4 or undecodable video", str(ctx.exception))
 
 
 if __name__ == "__main__":
