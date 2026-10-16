@@ -29,6 +29,64 @@ from mediapipe.tasks.python import vision
 from mediapipe.tasks.python.core.base_options import BaseOptions
 from mediapipe.tasks.python.vision import PoseLandmark, PoseLandmarksConnections
 
+# Ensure backend directory is in sys.path when running as a script directly
+_BACKEND_DIR = str(Path(__file__).resolve().parents[2])
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
+
+try:
+    from src.core.keypoints import (
+        CandidatoTirador,
+        Keypoint,
+        MAX_DETECTED_POSES,
+        MIN_SHOOTER_EXCURSION_DEG,
+        MIN_SHOOTER_VALID_FRACTION,
+        MIN_SHOOTER_VISIBILITY,
+        PoseFrame,
+        REQUIRED_PARTS,
+        SIDE_JOINTS,
+        ShooterCandidate,
+        _pose_landmarker_options,
+        _select_side,
+        assess_shooter_candidates,
+        calcular_angulo,
+        create_pose_landmarker_options,
+        elbow_signal_deg,
+        mean_required_visibility,
+        print_election_report,
+        robust_excursion_deg,
+        select_shooter,
+        select_side,
+        split_person_series,
+        to_pixel,
+    )
+except ImportError:
+    from core.keypoints import (
+        CandidatoTirador,
+        Keypoint,
+        MAX_DETECTED_POSES,
+        MIN_SHOOTER_EXCURSION_DEG,
+        MIN_SHOOTER_VALID_FRACTION,
+        MIN_SHOOTER_VISIBILITY,
+        PoseFrame,
+        REQUIRED_PARTS,
+        SIDE_JOINTS,
+        ShooterCandidate,
+        _pose_landmarker_options,
+        _select_side,
+        assess_shooter_candidates,
+        calcular_angulo,
+        create_pose_landmarker_options,
+        elbow_signal_deg,
+        mean_required_visibility,
+        print_election_report,
+        robust_excursion_deg,
+        select_shooter,
+        select_side,
+        split_person_series,
+        to_pixel,
+    )
+
 # --- Module-level constants -------------------------------------------------
 
 # WHY Path(__file__) instead of a relative default: this module must run from
@@ -111,50 +169,8 @@ MIN_DIP_PROMINENCE_DEG = 40.0
 # intervals from your own annotated reference sessions.
 MIN_SHOT_SEPARATION_MS = 600.0
 
-# Maximum number of poses requested from MediaPipe per frame. A session MVP
-# rarely frames more than the shooter plus one other person (assistant,
-# rebounder, bystander), and every extra pose costs inference time on every
-# frame, so asking for a small fixed number bounds the cost while covering
-# the realistic case. PROVISIONAL guess, not a measured need: replace it with
-# the observed person count from your own session footage once multi-person
-# clips exist.
-MAX_DETECTED_POSES = 2
-
-# Minimum fraction of all video frames in which a candidate person must have
-# a valid pose to be electable as the shooter. A person who flickers in and
-# out of detection (occluded passerby, background figure, tracking fragment)
-# can still show a huge RANDOM elbow-angle range from a few glitched frames,
-# and without this gate that noise would outscore the real shooter. Degrees
-# or milliseconds do not apply to a share, so a fraction is used on purpose;
-# it is fps-independent by construction. PROVISIONAL guess, not measured:
-# replace it with the valid-frame share distribution from your own annotated
-# multi-person clips.
-MIN_SHOOTER_VALID_FRACTION = 0.5
-
-# Minimum mean visibility of the required landmarks (over the candidate's
-# valid frames, on their better side) to be electable as the shooter. Low
-# visibility means MediaPipe is guessing the joint positions, and guessed
-# joints produce random angles with a large spurious range, exactly the
-# failure mode this gate exists to stop. The value mirrors the 0.5 pose
-# confidence thresholds already used in the PoseLandmarker options below, so
-# one consistent bar applies to detection and to election. PROVISIONAL guess,
-# not measured: replace it with the visibility distribution of true shooters
-# versus background people from your own annotated multi-person clips.
-MIN_SHOOTER_VISIBILITY = 0.5
-
-# Minimum plausible whole-clip elbow excursion, in degrees, for a candidate
-# to be electable as the shooter. A real shot snaps from deep flexion to
-# near-full extension, rising at least MIN_DIP_PROMINENCE_DEG from dip to
-# peak, so the robust whole-clip excursion of a clip containing a shot must
-# clear a bar just below that rise; anything below it means the clip shows
-# no shot-like motion at all. When NOBODY clears it, the honest answer is
-# "no shot", not the least-bad person. Degrees are used instead of frames
-# on purpose: an amplitude compares signal values rather than counting
-# frames, so it means the same physical motion at any fps. PROVISIONAL
-# guess, not measured biomechanics: replace it with a low percentile (e.g.
-# p1) of whole-clip shooter excursions from your own annotated reference
-# shots.
-MIN_SHOOTER_EXCURSION_DEG = 30.0
+# Note: MAX_DETECTED_POSES, MIN_SHOOTER_VALID_FRACTION, MIN_SHOOTER_VISIBILITY,
+# and MIN_SHOOTER_EXCURSION_DEG are imported from src.core.keypoints above.
 
 # Missing-frame share above which the clip is flagged as unreliable.
 MISSING_WARN_FRACTION = 0.10
@@ -194,71 +210,8 @@ PHASE_STRIP_WIDTH = 14
 # so this label must never become "SIN DETECCIÓN".
 NO_DETECTION_LABEL = "SIN DETECCION"
 
-# Landmark triplets per side: (shoulder, elbow, wrist), (hip, knee, ankle),
-# (hip, shoulder, elbow). These triplets are fixed by the user.
-SIDE_JOINTS = {
-    "left": {
-        "shoulder": PoseLandmark.LEFT_SHOULDER,
-        "elbow": PoseLandmark.LEFT_ELBOW,
-        "wrist": PoseLandmark.LEFT_WRIST,
-        "hip": PoseLandmark.LEFT_HIP,
-        "knee": PoseLandmark.LEFT_KNEE,
-        "ankle": PoseLandmark.LEFT_ANKLE,
-    },
-    "right": {
-        "shoulder": PoseLandmark.RIGHT_SHOULDER,
-        "elbow": PoseLandmark.RIGHT_ELBOW,
-        "wrist": PoseLandmark.RIGHT_WRIST,
-        "hip": PoseLandmark.RIGHT_HIP,
-        "knee": PoseLandmark.RIGHT_KNEE,
-        "ankle": PoseLandmark.RIGHT_ANKLE,
-    },
-}
-REQUIRED_PARTS = ("shoulder", "elbow", "wrist", "hip", "knee", "ankle")
-
-
-# --- Geometry ---------------------------------------------------------------
-
-
-def calcular_angulo(p1, p2, p3):
-    """Angle in degrees at vertex p2 formed by segments p2->p1 and p2->p3.
-
-    Args:
-        p1, p2, p3: sequences of 2 floats (x, y) in the same coordinate space.
-
-    Returns:
-        The angle in degrees. Exactly 180.0 for collinear-forward geometry
-        (p1 and p3 on opposite sides of p2, i.e. a straight line).
-
-    Raises:
-        ValueError: if either segment has zero length (p1 == p2 or p3 == p2).
-    """
-    v1 = (float(p1[0]) - float(p2[0]), float(p1[1]) - float(p2[1]))
-    v2 = (float(p3[0]) - float(p2[0]), float(p3[1]) - float(p2[1]))
-    n1 = math.hypot(v1[0], v1[1])
-    n2 = math.hypot(v2[0], v2[1])
-    if n1 == 0.0 or n2 == 0.0:
-        raise ValueError(
-            "Zero-length segment in calcular_angulo: p1=%s p2=%s p3=%s"
-            % (tuple(p1), tuple(p2), tuple(p3))
-        )
-    cos_angle = (v1[0] * v2[0] + v1[1] * v2[1]) / (n1 * n2)
-    # Clamp: floating-point rounding can push the dot product just outside
-    # [-1, 1], which would make acos return NaN.
-    cos_angle = max(-1.0, min(1.0, cos_angle))
-    return math.degrees(math.acos(cos_angle))
-
-
-def to_pixel(landmark, width, height):
-    """Convert a normalized landmark to pixel coordinates.
-
-    MediaPipe normalizes x by frame width and y by frame height, so on a
-    non-square frame one normalized unit spans a different number of pixels
-    horizontally than vertically. Computing angles on normalized coordinates
-    therefore distorts them (measured: ~2-4 deg error on real footage, worse
-    on 16:9). All angle math must use these pixel-space points.
-    """
-    return (landmark.x * width, landmark.y * height)
+# Note: SIDE_JOINTS, REQUIRED_PARTS, calcular_angulo, and to_pixel are
+# imported from src.core.keypoints above.
 
 
 def _smoothing_window(df_angulos):
@@ -748,359 +701,10 @@ def detectar_fases_por_tiro(df_angulos, prominencia_min_deg=None,
 # swap detection: document the risk, do not pretend it is handled.
 
 
-@dataclass(frozen=True)
-class ShooterCandidate:
-    """One person assessed for the shooter election, plus the verdict.
-
-    person_index is the MediaPipe pose slot (0-based). n_frames is the clip
-    length in frames and n_valid the frames where this person had a pose, so
-    valid_fraction is n_valid / n_frames. mean_visibility is the mean required
-    landmark visibility over the valid frames on the person's better side.
-    excursion_deg is the robust whole-clip elbow excursion in degrees (NaN
-    when unmeasurable). accepted tells whether the person cleared every gate,
-    and reason is the human-readable why, naming the failed gate and its
-    threshold for REJECTED candidates.
-    """
-
-    person_index: int
-    n_frames: int
-    n_valid: int
-    valid_fraction: float
-    mean_visibility: float
-    excursion_deg: float
-    accepted: bool
-    reason: str
-
-
-def robust_excursion_deg(values):
-    """Robust whole-signal excursion in degrees: p95 minus p5.
-
-    A raw max-minus-min range is the wrong metric here because ONE glitched
-    frame (a tracking jump, an occluded elbow guessed across the body) sets
-    both the max and the min at once, so the glitchiest person always wins.
-    The p95-p5 percentile range ignores a few extreme frames and measures the
-    motion the person actually sustains, which is what distinguishes a shot
-    (tens of degrees held across the dip-then-extend cycle) from noise.
-
-    Args:
-        values: iterable of floats in degrees (NaN entries are excluded:
-            frames with no detection carry no angle information and must not
-            pull the percentiles toward zero or toward a glitch).
-
-    Returns:
-        p95 minus p5 over the finite values, or NaN when there is nothing to
-        measure (no finite values, or a single repeated value giving 0.0,
-        which the excursion gate then rejects as no shot-like motion).
-    """
-    arr = np.asarray(list(values), dtype=float)
-    arr = arr[np.isfinite(arr)]
-    if arr.size == 0:
-        return float("nan")
-    return float(np.percentile(arr, 95) - np.percentile(arr, 5))
-
-
-def elbow_signal_deg(person_frames, side, width, height):
-    """Per-frame elbow angle in degrees for ONE person's frame series.
-
-    Args:
-        person_frames: one person's series across the whole clip: per frame
-            either a landmark list or None (missing that frame). A missing
-            person in a frame yields NaN there and NEVER shifts the series.
-        side: "left" or "right", selecting the SIDE_JOINTS triplet.
-        width, height: frame size in pixels for to_pixel (angles are computed
-            in pixel space, never on normalized coordinates).
-
-    Returns:
-        A list of floats, one per frame: the elbow angle in degrees, or NaN
-        where the person was missing or the geometry was degenerate.
-    """
-    parts = SIDE_JOINTS[side]
-    signal = []
-    for entry in person_frames:
-        if entry is None:
-            signal.append(float("nan"))
-            continue
-        try:
-            s_px = to_pixel(entry[parts["shoulder"].value], width, height)
-            e_px = to_pixel(entry[parts["elbow"].value], width, height)
-            w_px = to_pixel(entry[parts["wrist"].value], width, height)
-            signal.append(calcular_angulo(s_px, e_px, w_px))
-        except (ValueError, IndexError, AttributeError, TypeError):
-            signal.append(float("nan"))
-    return signal
-
-
-def mean_required_visibility(person_frames, side):
-    """Mean visibility of the 6 required landmarks on one side, valid frames.
-
-    Args:
-        person_frames: one person's series (landmark list or None per frame).
-        side: "left" or "right", selecting the SIDE_JOINTS landmarks.
-
-    Returns:
-        The mean visibility over the required parts and the valid frames, or
-        NaN when the person has no valid frame.
-    """
-    parts = SIDE_JOINTS[side]
-    total = 0.0
-    count = 0
-    for entry in person_frames:
-        if entry is None:
-            continue
-        try:
-            for part in REQUIRED_PARTS:
-                total += float(entry[parts[part].value].visibility)
-                count += 1
-        except (IndexError, AttributeError, TypeError):
-            continue
-    if count == 0:
-        return float("nan")
-    return total / count
-
-
-def split_person_series(frames_poses):
-    """Transpose per-frame pose lists into per-person frame series.
-
-    Args:
-        frames_poses: per frame, the list of detected poses for that frame
-            (each pose a landmark list); an empty list means nobody was
-            detected in that frame.
-
-    Returns:
-        A list with one entry per detected person slot (the maximum pose
-        count over all frames): entry p is that person's landmark list per
-        frame, or None where the person was absent from the frame. Absence
-        is ALWAYS None, never a shift, so series never mix people within a
-        stable index assignment. An empty input yields an empty list.
-    """
-    n_persons = 0
-    for poses in frames_poses:
-        n_persons = max(n_persons, len(poses))
-    series = []
-    for p in range(n_persons):
-        series.append([poses[p] if p < len(poses) else None for poses in frames_poses])
-    return series
-
-
-def assess_shooter_candidates(person_series, width, height):
-    """Score every candidate person behind the detection-quality gate.
-
-    UNVALIDATED on real footage and assuming stable MediaPipe person indices
-    (see the section note above): on synthetic landmark series only. Both the
-    excursion and the visibility take each person's BETTER side, so a
-    left-handed shooter is not penalized and the occluded side of a lateral
-    view does not drag the scores down.
-
-    Gates apply BEFORE any ranking, in this order, so a rejected candidate's
-    excursion can never influence the outcome: no valid frames, then valid
-    fraction below MIN_SHOOTER_VALID_FRACTION, then mean visibility below
-    MIN_SHOOTER_VISIBILITY, then excursion below MIN_SHOOTER_EXCURSION_DEG
-    (or unmeasurable). Survivors are ACCEPTED with their excursion as score.
-
-    Args:
-        person_series: per-person frame series as returned by
-            split_person_series.
-        width, height: frame size in pixels for the elbow signals.
-
-    Returns:
-        A list of ShooterCandidate in person-index order (empty when nobody
-        was ever detected). Never raises on bad input: an empty series list
-        yields an empty candidate list.
-    """
-    candidates = []
-    n_frames = len(person_series[0]) if person_series else 0
-    for p, frames in enumerate(person_series):
-        n_valid = sum(1 for entry in frames if entry is not None)
-        valid_fraction = (n_valid / n_frames) if n_frames else 0.0
-        excursions = {}
-        visibilities = {}
-        for side in ("left", "right"):
-            excursions[side] = robust_excursion_deg(
-                elbow_signal_deg(frames, side, width, height)
-            )
-            visibilities[side] = mean_required_visibility(frames, side)
-        best_side = "left"
-        if excursions["right"] == excursions["right"] and (
-            not excursions["left"] == excursions["left"]
-            or excursions["right"] > excursions["left"]
-        ):
-            best_side = "right"
-        excursion = excursions[best_side]
-        visibility = max(
-            (v for v in visibilities.values() if v == v),
-            default=float("nan"),
-        )
-        if n_valid == 0:
-            candidates.append(ShooterCandidate(
-                person_index=p, n_frames=n_frames, n_valid=0,
-                valid_fraction=0.0, mean_visibility=float("nan"),
-                excursion_deg=float("nan"), accepted=False,
-                reason="no valid pose in any frame",
-            ))
-        elif valid_fraction < MIN_SHOOTER_VALID_FRACTION:
-            candidates.append(ShooterCandidate(
-                person_index=p, n_frames=n_frames, n_valid=n_valid,
-                valid_fraction=valid_fraction, mean_visibility=visibility,
-                excursion_deg=excursion, accepted=False,
-                reason="valid fraction %.2f below minimum %.2f"
-                % (valid_fraction, MIN_SHOOTER_VALID_FRACTION),
-            ))
-        elif not visibility == visibility or visibility < MIN_SHOOTER_VISIBILITY:
-            candidates.append(ShooterCandidate(
-                person_index=p, n_frames=n_frames, n_valid=n_valid,
-                valid_fraction=valid_fraction, mean_visibility=visibility,
-                excursion_deg=excursion, accepted=False,
-                reason="mean visibility %.3f below minimum %.2f"
-                % (visibility, MIN_SHOOTER_VISIBILITY),
-            ))
-        elif not excursion == excursion or excursion < MIN_SHOOTER_EXCURSION_DEG:
-            candidates.append(ShooterCandidate(
-                person_index=p, n_frames=n_frames, n_valid=n_valid,
-                valid_fraction=valid_fraction, mean_visibility=visibility,
-                excursion_deg=excursion, accepted=False,
-                reason="excursion %.1f deg below minimum %.1f deg: "
-                "no shot-like motion" % (excursion, MIN_SHOOTER_EXCURSION_DEG),
-            ))
-        else:
-            candidates.append(ShooterCandidate(
-                person_index=p, n_frames=n_frames, n_valid=n_valid,
-                valid_fraction=valid_fraction, mean_visibility=visibility,
-                excursion_deg=excursion, accepted=True,
-                reason="cleared all gates (best side '%s')" % best_side,
-            ))
-    return candidates
-
-
-def select_shooter(candidates):
-    """Pick the shooter as the ACCEPTED candidate with largest excursion.
-
-    Only ACCEPTED candidates are ranked: anyone the gate rejected is already
-    out and cannot win, however large its raw range. This is UNVALIDATED on
-    real footage (see the section note above).
-
-    Args:
-        candidates: list of ShooterCandidate from
-            assess_shooter_candidates.
-
-    Returns:
-        The winning person_index, or None when nobody was accepted. None is
-        the honest "the video may contain no shot" answer: the caller must
-        report it as such and must NOT silently analyze a rejected person as
-        if it were the shooter.
-    """
-    best = None
-    for cand in candidates:
-        if not cand.accepted:
-            continue
-        if best is None or cand.excursion_deg > best.excursion_deg:
-            best = cand
-    return best.person_index if best is not None else None
-
-
-def print_election_report(candidates, winner_index, side):
-    """Print the shooter election, one auditable line per candidate.
-
-    This report is the user's audit tool: a correct election and a wrong one
-    must be tellable apart from these lines alone, because this project has
-    been burned three times by confident output with no way to check it.
-
-    Args:
-        candidates: list of ShooterCandidate from
-            assess_shooter_candidates.
-        winner_index: person_index from select_shooter, or None for no shot.
-        side: the side argument ("auto", "left", "right"); an explicit
-            override is reported here because it bypasses auto-selection.
-    """
-    print(
-        "Shooter election (%d candidate%s; UNVALIDATED on real footage, "
-        "assumes stable person indices):"
-        % (len(candidates), "" if len(candidates) == 1 else "s")
-    )
-    for cand in candidates:
-        verdict = "ACCEPTED" if cand.accepted else "REJECTED"
-        print(
-            "  person %d: %d/%d valid frames (fraction %.2f), mean "
-            "visibility %.3f, excursion %.1f deg -> %s (%s)."
-            % (
-                cand.person_index, cand.n_valid, cand.n_frames,
-                cand.valid_fraction, cand.mean_visibility,
-                cand.excursion_deg, verdict, cand.reason,
-            )
-        )
-    if winner_index is None:
-        print(
-            "No shooter elected: no candidate cleared the quality and "
-            "excursion gates, so the video may contain no shot at all. No "
-            "rejected person is analyzed as the shooter."
-        )
-    else:
-        accepted = [c for c in candidates if c.accepted]
-        print(
-            "Selected shooter: person %d (largest excursion %.1f deg among "
-            "%d accepted candidate%s)."
-            % (
-                winner_index,
-                next(c.excursion_deg for c in accepted
-                     if c.person_index == winner_index),
-                len(accepted), "" if len(accepted) == 1 else "s",
-            )
-        )
-    if side in ("left", "right"):
-        print(
-            "Side '%s' is a CLI override: auto-selection is bypassed and "
-            "applies to the selected person." % side
-        )
-
-
-def _select_side(frames_landmarks, side):
-    """Choose the dominant side from mean landmark visibility.
-
-    In a lateral (sagittal) view MediaPipe's LEFT/RIGHT labels are anatomical,
-    not image-relative, so the side facing the camera is the one whose 6
-    required landmarks are seen more confidently on average.
-
-    SCOPING CONTRACT: frames_landmarks must be ONE person's frame series
-    (landmark list or None per frame), never entries from different people
-    mixed together. Averaging visibility across people would let a bystander
-    with a visible opposite side flip the shooter's side, so callers elect
-    the shooter first and pass only the winner's series here.
-    """
-    if side in ("left", "right"):
-        print("Using side '%s' (CLI override)." % side)
-        return side
-    scores = {}
-    counts = {}
-    for entry in frames_landmarks:
-        if entry is None:
-            continue
-        for candidate in ("left", "right"):
-            parts = SIDE_JOINTS[candidate]
-            for part in REQUIRED_PARTS:
-                lm = entry[parts[part].value]
-                scores[candidate] = scores.get(candidate, 0.0) + float(lm.visibility)
-                counts[candidate] = counts.get(candidate, 0) + 1
-    means = {
-        candidate: (scores.get(candidate, 0.0) / counts[candidate] if counts.get(candidate) else 0.0)
-        for candidate in ("left", "right")
-    }
-    chosen = "left" if means["left"] >= means["right"] else "right"
-    print(
-        "Auto-selected side '%s' (mean visibility left=%.3f right=%.3f "
-        "over frames with detection)." % (chosen, means["left"], means["right"])
-    )
-    return chosen
-
-
-def _pose_landmarker_options(model_path):
-    """Shared PoseLandmarker options: VIDEO mode, up to MAX_DETECTED_POSES."""
-    return vision.PoseLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path=model_path),
-        running_mode=vision.RunningMode.VIDEO,
-        num_poses=MAX_DETECTED_POSES,
-        min_pose_detection_confidence=0.5,
-        min_pose_presence_confidence=0.5,
-        min_tracking_confidence=0.5,
-    )
+# Note: ShooterCandidate, robust_excursion_deg, elbow_signal_deg,
+# mean_required_visibility, split_person_series, assess_shooter_candidates,
+# select_shooter, print_election_report, _select_side, and
+# _pose_landmarker_options are imported from src.core.keypoints above.
 
 
 def analizar_frames_con_cache(frames_iter, fps, width, height, side="auto",

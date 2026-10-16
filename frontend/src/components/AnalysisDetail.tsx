@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { frameToTime } from "../types";
 import type { Phase, PhaseSpan, PlottableRow } from "../types";
 import AngleChart from "./AngleChart";
+import DatasetTable from "./DatasetTable";
 import PhaseTimeline from "./PhaseTimeline";
 import VideoPlayer from "./VideoPlayer";
 
@@ -21,6 +22,8 @@ interface Props {
   perfilSrc?: string | null;
 }
 
+type ViewMode = "both" | "chart" | "dataset";
+
 // Shared detail view for both worlds: the ephemeral post-upload result
 // (videoSrc set, video + synced curve) and the historical record
 // (videoSrc null, notice + curve + phases, no player at all).
@@ -35,6 +38,7 @@ export default function AnalysisDetail({
   perfilSrc = null,
 }: Props) {
   const [currentFrame, setCurrentFrame] = useState(0);
+  const [viewMode, setViewMode] = useState<ViewMode>("both");
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   // WHY seek through the video element instead of state alone: the element
@@ -101,12 +105,52 @@ export default function AnalysisDetail({
           onSeek={seekToFrame}
         />
       )}
-      <AngleChart
-        rows={rows}
-        phaseSpans={phaseSpans}
-        currentFrame={currentFrame}
-        onSeek={seekToFrame}
-      />
+
+      <div className="view-mode-selector" role="toolbar" aria-label="Modo de visualización de análisis">
+        <span className="view-mode-label">Vista de análisis:</span>
+        <div className="view-mode-buttons">
+          <button
+            type="button"
+            className={viewMode === "both" ? "view-mode-btn active" : "view-mode-btn"}
+            onClick={() => setViewMode("both")}
+          >
+            Vista Completa (Gráficos + Dataset)
+          </button>
+          <button
+            type="button"
+            className={viewMode === "chart" ? "view-mode-btn active" : "view-mode-btn"}
+            onClick={() => setViewMode("chart")}
+          >
+            Solo Gráficos
+          </button>
+          <button
+            type="button"
+            className={viewMode === "dataset" ? "view-mode-btn active" : "view-mode-btn"}
+            onClick={() => setViewMode("dataset")}
+          >
+            Solo Dataset Tabular
+          </button>
+        </div>
+      </div>
+
+      {(viewMode === "chart" || viewMode === "both") && (
+        <AngleChart
+          rows={rows}
+          phaseSpans={phaseSpans}
+          currentFrame={currentFrame}
+          onSeek={seekToFrame}
+        />
+      )}
+
+      {(viewMode === "dataset" || viewMode === "both") && (
+        <DatasetTable
+          sessionId={sessionId}
+          rows={rows}
+          currentFrame={currentFrame}
+          fps={fps}
+          onSeek={seekToFrame}
+        />
+      )}
       {perfilSrc != null && (
         <section aria-label="Perfil angular">
           <h3>Perfil angular de referencia</h3>
