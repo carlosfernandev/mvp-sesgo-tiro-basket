@@ -8,3 +8,4 @@ Carpeta dedicada a la **Parte B** de la Tarea U2_03 (módulos, arquitectura C4, 
 | :--- | :--- |
 | [PARTE-B-diseno-tecnico.md](./PARTE-B-diseno-tecnico.md) | Cuerpo del diseño técnico (**B1–B6**, variante *Datos, analítica o IA*). |
 | [ANEXOS/INDEX.md](./ANEXOS/INDEX.md) | Índice de los **Anexos G–J** (arquitectura completa, modelo lógico/diccionario de datos, prototipo navegable y matriz de trazabilidad). |
+| [graficos/INDEX.md](./graficos/INDEX.md) | Diagramas **C4 (Niveles 1–3)**, **Flujo de Datos** y **Modelo ER** en HTML con descarga directa a PNG (2x). |

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Modelo Conceptual ER — 5 Entidades</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #f3f4f6; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #111827; }
+    .toolbar { max-width: 1040px; margin: 0 auto 14px; display: flex; justify-content: space-between; align-items: center; }
+    .btn { background: #2563eb; color: #fff; border: 0; padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .canvas-box { max-width: 1040px; margin: 0 auto; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 16px; }
+    svg { width: 100%; height: auto; display: block; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <strong>Modelo Conceptual Entidad-Relación (B3)</strong>
+    <button class="btn" onclick="downloadPNG('diagram', 'modelo-er.png')">Descargar PNG (2x)</button>
+  </div>
+  <div class="canvas-box">
+    <svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 470">
+      <rect width="1020" height="470" fill="#ffffff"/>
+      <text x="510" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Modelo conceptual: cinco entidades enlazan el corpus anonimizado con métricas y resumen</text>
+
+      <!-- SUJETO -->
+      <rect x="40" y="65" width="220" height="105" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+      <rect x="40" y="65" width="220" height="28" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+      <text x="150" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">SUJETO</text>
+      <text x="52" y="112" font-size="11" fill="#111827">PK codigo_sujeto (string)</text>
+      <text x="52" y="130" font-size="11" fill="#374151">categoria (string)</text>
+      <text x="52" y="148" font-size="11" fill="#374151">lateralidad (string)</text>
+
+      <!-- SESION_LANZAMIENTO -->
+      <rect x="350" y="65" width="270" height="145" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+      <rect x="350" y="65" width="270" height="28" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+      <text x="485" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">SESION_LANZAMIENTO</text>
+      <text x="362" y="112" font-size="11" fill="#111827">PK id_sesion (string)</text>
+      <text x="362" y="130" font-size="11" fill="#374151">FK codigo_sujeto (string)</text>
+      <text x="362" y="148" font-size="11" fill="#374151">ruta_mp4 / ruta_kinovea_csv</text>
+      <text x="362" y="166" font-size="11" fill="#374151">fps (int = 30)</text>
+      <text x="362" y="184" font-size="11" fill="#374151">total_frames_alineados (int)</text>
+
+      <!-- REGISTRO_FOTOGRAMA -->
+      <rect x="705" y="65" width="275" height="175" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+      <rect x="705" y="65" width="275" height="28" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+      <text x="842" y="84" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">REGISTRO_FOTOGRAMA</text>
+      <text x="717" y="112" font-size="11" fill="#111827">PK,FK id_sesion (string)</text>
+      <text x="717" y="130" font-size="11" fill="#111827">PK frame_i (int) · articulacion</text>
+      <text x="717" y="148" font-size="11" fill="#374151">tiempo_s (float = i/30)</text>
+      <text x="717" y="166" font-size="11" fill="#374151">theta_mediapipe (float)</text>
+      <text x="717" y="184" font-size="11" fill="#374151">theta_kinovea (float)</text>
+      <text x="717" y="202" font-size="11" fill="#374151">delta_theta (float)</text>
+
+      <!-- RESULTADO_CONCORDANCIA -->
+      <rect x="350" y="275" width="270" height="175" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+      <rect x="350" y="275" width="270" height="28" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+      <text x="485" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">RESULTADO_CONCORDANCIA</text>
+      <text x="362" y="322" font-size="11" fill="#111827">PK id_resultado (string)</text>
+      <text x="362" y="340" font-size="11" fill="#374151">FK id_sesion · FK id_corpus</text>
+      <text x="362" y="358" font-size="11" fill="#374151">articulacion (codo | rodilla)</text>
+      <text x="362" y="376" font-size="11" fill="#374151">mae / rmse (float)</text>
+      <text x="362" y="394" font-size="11" fill="#374151">icc_2_1 / ic_95 / p_valor</text>
+      <text x="362" y="412" font-size="11" fill="#374151">clasificacion_koo_li (enum)</text>
+
+      <!-- RESUMEN_CORPUS -->
+      <rect x="40" y="275" width="235" height="150" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+      <rect x="40" y="275" width="235" height="28" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+      <text x="157" y="294" text-anchor="middle" font-size="12" font-weight="700" fill="#1e3a8a">RESUMEN_CORPUS</text>
+      <text x="52" y="322" font-size="11" fill="#111827">PK id_corpus (string)</text>
+      <text x="52" y="340" font-size="11" fill="#374151">total_lanzamientos (int = 10)</text>
+      <text x="52" y="358" font-size="11" fill="#374151">mae_media / mae_sd (float)</text>
+      <text x="52" y="376" font-size="11" fill="#374151">rmse_media / rmse_sd (float)</text>
+      <text x="52" y="394" font-size="11" fill="#374151">icc_media / icc_sd (float)</text>
+
+      <!-- Relations -->
+      <line x1="260" y1="115" x2="350" y2="115" stroke="#374151" stroke-width="1.8"/>
+      <text x="305" y="108" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">1 : N (ejecuta)</text>
+
+      <line x1="620" y1="135" x2="705" y2="135" stroke="#374151" stroke-width="1.8"/>
+      <text x="662" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">1 : N</text>
+
+      <line x1="485" y1="210" x2="485" y2="275" stroke="#374151" stroke-width="1.8"/>
+      <text x="525" y="247" font-size="11" font-weight="600" fill="#111827">1 : N (evalúa)</text>
+
+      <line x1="275" y1="350" x2="350" y2="350" stroke="#374151" stroke-width="1.8"/>
+      <text x="312" y="342" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">1 : N</text>
+    </svg>
+  </div>
+  <script>
+    function downloadPNG(svgId, filename) {
+      const svg = document.getElementById(svgId);
+      const data = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      const blob = new Blob([data], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        const scale = 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = svg.viewBox.baseVal.width * scale;
+        canvas.height = svg.viewBox.baseVal.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      img.src = url;
+    }
+  </script>
+</body>
+</html>

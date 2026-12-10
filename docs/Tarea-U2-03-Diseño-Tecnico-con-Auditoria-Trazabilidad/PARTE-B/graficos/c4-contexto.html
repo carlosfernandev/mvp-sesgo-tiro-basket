@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>C4 Nivel 1 — Contexto del Sistema</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #f3f4f6; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #111827; }
+    .toolbar { max-width: 980px; margin: 0 auto 14px; display: flex; justify-content: space-between; align-items: center; }
+    .btn { background: #2563eb; color: #fff; border: 0; padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .canvas-box { max-width: 980px; margin: 0 auto; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 16px; }
+    svg { width: 100%; height: auto; display: block; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <strong>Vista C4 — Nivel 1: Contexto del Sistema</strong>
+    <button class="btn" onclick="downloadPNG('diagram', 'c4-contexto.png')">Descargar PNG (2x)</button>
+  </div>
+  <div class="canvas-box">
+    <svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460">
+      <rect width="960" height="460" fill="#ffffff"/>
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#374151"/>
+        </marker>
+      </defs>
+
+      <text x="480" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">C4 Nivel 1 — Contexto: Sistema de Concordancia Angular 2D</text>
+
+      <!-- Deportista -->
+      <rect x="40" y="70" width="210" height="86" rx="10" fill="#f3f4f6" stroke="#4b5563" stroke-width="1.8"/>
+      <text x="145" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#111827">Deportista Sub-18</text>
+      <text x="145" y="114" text-anchor="middle" font-size="11" fill="#4b5563">[Persona]</text>
+      <text x="145" y="134" text-anchor="middle" font-size="11" fill="#374151">Ejecuta 10 tiros libres sin sensores</text>
+
+      <!-- Celular -->
+      <rect x="40" y="200" width="210" height="86" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+      <text x="145" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">Teléfono Celular (Pasivo)</text>
+      <text x="145" y="244" text-anchor="middle" font-size="11" fill="#92400e">[Dispositivo de Captura]</text>
+      <text x="145" y="264" text-anchor="middle" font-size="11" fill="#78350f">Video .mp4 1920x1080 a 30 FPS</text>
+
+      <!-- Kinovea -->
+      <rect x="40" y="330" width="210" height="86" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+      <text x="145" y="356" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">Kinovea v2025.2</text>
+      <text x="145" y="374" text-anchor="middle" font-size="11" fill="#92400e">[Software Externo]</text>
+      <text x="145" y="394" text-anchor="middle" font-size="11" fill="#78350f">Digitalización manual (x, y) en .csv</text>
+
+      <!-- Evaluador -->
+      <rect x="360" y="70" width="230" height="90" rx="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+      <text x="475" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#0c4a6e">Evaluador Único / Investigador</text>
+      <text x="475" y="114" text-anchor="middle" font-size="11" fill="#0369a1">[Actor Principal]</text>
+      <text x="475" y="134" text-anchor="middle" font-size="11" fill="#0c4a6e">Carga .mp4 y .csv; audita métricas</text>
+
+      <!-- Entrenador -->
+      <rect x="690" y="70" width="230" height="90" rx="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+      <text x="805" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#0c4a6e">Entrenador / Preparador</text>
+      <text x="805" y="114" text-anchor="middle" font-size="11" fill="#0369a1">[Actor Secundario]</text>
+      <text x="805" y="134" text-anchor="middle" font-size="11" fill="#0c4a6e">Consulta curvas y postura de tiro</text>
+
+      <!-- Sistema Central -->
+      <rect x="370" y="250" width="480" height="140" rx="12" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.5"/>
+      <text x="610" y="286" text-anchor="middle" font-size="15" font-weight="700" fill="#1e3a8a">Sistema de Concordancia Angular 2D</text>
+      <text x="610" y="308" text-anchor="middle" font-size="12" fill="#1d4ed8">[Software System — Backend Python + Frontend React]</text>
+      <text x="610" y="336" text-anchor="middle" font-size="12" fill="#1e3a8a">Estima ángulos 2D con MediaPipe Pose (Top-Down), alinea Frame (i)</text>
+      <text x="610" y="356" text-anchor="middle" font-size="12" fill="#1e3a8a">y calcula MAE, RMSE e ICC(2,1) (Koo &amp; Li) frente a Kinovea.</text>
+
+      <!-- Arrows -->
+      <line x1="145" y1="156" x2="145" y2="200" stroke="#374151" stroke-width="1.6" marker-end="url(#arrow)"/>
+      <path d="M 250 243 L 310 243 L 310 115 L 360 115" fill="none" stroke="#374151" stroke-width="1.6" marker-end="url(#arrow)"/>
+      <text x="315" y="180" font-size="10" fill="#374151">.mp4 (USB/Drive)</text>
+
+      <path d="M 250 373 L 330 373 L 330 135 L 360 135" fill="none" stroke="#374151" stroke-width="1.6" marker-end="url(#arrow)"/>
+      <text x="260" y="365" font-size="10" fill="#374151">.csv (x,y)</text>
+
+      <line x1="475" y1="160" x2="475" y2="250" stroke="#374151" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <text x="483" y="210" font-size="11" fill="#111827">Sube .mp4 + .csv</text>
+
+      <line x1="805" y1="250" x2="805" y2="160" stroke="#374151" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <text x="812" y="210" font-size="11" fill="#111827">Curvas, métricas y video</text>
+    </svg>
+  </div>
+  <script>
+    function downloadPNG(svgId, filename) {
+      const svg = document.getElementById(svgId);
+      const data = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      const blob = new Blob([data], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        const scale = 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = svg.viewBox.baseVal.width * scale;
+        canvas.height = svg.viewBox.baseVal.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      img.src = url;
+    }
+  </script>
+</body>
+</html>

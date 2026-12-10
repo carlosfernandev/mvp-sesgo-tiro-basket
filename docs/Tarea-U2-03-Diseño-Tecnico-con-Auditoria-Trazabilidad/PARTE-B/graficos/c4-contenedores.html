@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>C4 Nivel 2 — Contenedores</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #f3f4f6; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #111827; }
+    .toolbar { max-width: 980px; margin: 0 auto 14px; display: flex; justify-content: space-between; align-items: center; }
+    .btn { background: #2563eb; color: #fff; border: 0; padding: 9px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .canvas-box { max-width: 980px; margin: 0 auto; background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 16px; }
+    svg { width: 100%; height: auto; display: block; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <strong>Vista C4 — Nivel 2: Contenedores</strong>
+    <button class="btn" onclick="downloadPNG('diagram', 'c4-contenedores.png')">Descargar PNG (2x)</button>
+  </div>
+  <div class="canvas-box">
+    <svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480">
+      <rect width="960" height="480" fill="#ffffff"/>
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#374151"/>
+        </marker>
+      </defs>
+
+      <text x="480" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">C4 Nivel 2 — Tres contenedores desacoplan interfaz, motor analítico y almacenamiento</text>
+
+      <!-- Actor -->
+      <rect x="355" y="55" width="250" height="72" rx="10" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+      <text x="480" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#0c4a6e">Evaluador / Entrenador</text>
+      <text x="480" y="105" text-anchor="middle" font-size="11" fill="#0369a1">Navegador web local (CPU)</text>
+
+      <!-- Boundary -->
+      <rect x="60" y="155" width="840" height="300" rx="12" fill="#f9fafb" stroke="#9ca3af" stroke-dasharray="6,4" stroke-width="1.8"/>
+      <text x="80" y="178" font-size="12" font-weight="700" fill="#4b5563">Sistema de Concordancia Angular 2D (Ejecución Local / Docker Compose)</text>
+
+      <!-- Web SPA -->
+      <rect x="305" y="195" width="350" height="90" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+      <text x="480" y="222" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">Aplicación Web SPA</text>
+      <text x="480" y="242" text-anchor="middle" font-size="11" fill="#1d4ed8">[Contenedor: React 18 + Vite + Recharts/Chart.js]</text>
+      <text x="480" y="264" text-anchor="middle" font-size="11" fill="#1e3a8a">Presentación pura de tablas, curvas y video anotado (M4)</text>
+
+      <!-- API Python -->
+      <rect x="100" y="335" width="360" height="95" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+      <text x="280" y="362" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">API Analítica y Motor Cinemático</text>
+      <text x="280" y="382" text-anchor="middle" font-size="11" fill="#1d4ed8">[Contenedor: Python 3 + FastAPI + Uvicorn]</text>
+      <text x="280" y="404" text-anchor="middle" font-size="11" fill="#1e3a8a">MediaPipe, OpenCV, NumPy, Pandas, Pingouin (M1–M3, M5)</text>
+
+      <!-- Storage -->
+      <rect x="520" y="335" width="340" height="95" rx="10" fill="#f3f4f6" stroke="#4b5563" stroke-width="2"/>
+      <text x="690" y="362" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">Almacenamiento Local de Datos</text>
+      <text x="690" y="382" text-anchor="middle" font-size="11" fill="#4b5563">[Sistema de Archivos: data/raw &amp; data/processed]</text>
+      <text x="690" y="404" text-anchor="middle" font-size="11" fill="#374151">.mp4, Kinovea .csv, salidas .csv/.png anonimizadas</text>
+
+      <!-- Arrows -->
+      <line x1="480" y1="127" x2="480" y2="195" stroke="#374151" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <text x="490" y="165" font-size="11" fill="#111827">HTTP local</text>
+
+      <path d="M 380 285 L 380 310 L 280 310 L 280 335" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <text x="200" y="316" font-size="11" fill="#111827">REST API / JSON</text>
+
+      <line x1="460" y1="382" x2="520" y2="382" stroke="#374151" stroke-width="1.8" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+      <text x="490" y="372" text-anchor="middle" font-size="10" fill="#111827">FS I/O</text>
+    </svg>
+  </div>
+  <script>
+    function downloadPNG(svgId, filename) {
+      const svg = document.getElementById(svgId);
+      const data = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      const blob = new Blob([data], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        const scale = 2;
+        const canvas = document.createElement('canvas');
+        canvas.width = svg.viewBox.baseVal.width * scale;
+        canvas.height = svg.viewBox.baseVal.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.download = filename;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      img.src = url;
+    }
+  </script>
+</body>
+</html>
