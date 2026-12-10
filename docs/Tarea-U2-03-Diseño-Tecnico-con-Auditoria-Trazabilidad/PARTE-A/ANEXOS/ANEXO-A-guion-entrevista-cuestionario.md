@@ -1,6 +1,6 @@
 # Anexo A: Instrumentos de Recolección de Información (Guía U2_02)
 
-Instrumentos diseñados para el levantamiento de evidencia en campo del proyecto **Evaluación de concordancia angular 2D entre MediaPipe y Kinovea en tiro libre de baloncesto** ([01-alcance.md](./CONTEXTO/01-alcance.md)), alineados a las reglas de [Guia-01-Elicitacion](./Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/Guia-01-Elicitacion/02-entrevistas-cuestionarios.md).
+Instrumentos diseñados para el levantamiento de evidencia en campo del proyecto **Evaluación de concordancia angular 2D entre MediaPipe y Kinovea en tiro libre de baloncesto** ([01-alcance.md](../../../CONTEXTO/01-alcance.md)), alineados a las reglas de [Guia-01-Elicitacion](../../Guia-01-Elicitacion/02-entrevistas-cuestionarios.md).
 
 > **Enfoque del levantamiento:** Todas las preguntas se centran en el análisis de la **mecánica de tiro libre** (fluidez del gesto y posicionamiento articular de codo y rodilla durante la ejecución), **no en la efectividad deportiva** (si el balón encesta o falla), aunque la efectividad dependa de dicha mecánica.
 
@@ -9,10 +9,22 @@ Instrumentos diseñados para el levantamiento de evidencia en campo del proyecto
 ## A1. Guion de Entrevista Semiestructurada (Segmentado por Rol)
 
 ### Protocolo de ejecución
-- **Muestra mínima recomendada:** 3 a 5 entrevistas cubriendo los roles del proceso (al menos 1 por rol).
-- **Modalidad:** Presencial o videollamada (Google Meet / Microsoft Teams).
-- **Registro:** Solicitar consentimiento informado para grabar audio/video. Identificar al participante únicamente por código (`E1`, `E2`, ...) y rol, sin nombres propios. Registrar fecha, duración y medio. Transcribir dentro de las 48 horas posteriores.
-- **Regla de conducción:** No formular preguntas cerradas (Sí/No) ni inducidas (ej. evitar *"¿No cree que una app con MediaPipe ayudaría?"*). Pedir siempre datos concretos de tiempo, frecuencia y volumen de deportistas.
+Fecha: 9 de diciembre del 2026 (09/12/2026)
+
+Duración: se empleó un tiempo de entre 6 a 9 minutos sumando las grabaciones de cada rol, conformado por una persona, cada uno.
+
+Tiempo empleado por rol según la duración del audio:
+- Entrenador: 8 min 33 s
+- Deportista: 2 min 21 s
+- Preparador físico: 6 min 12 s
+
+Medio: presencial
+
+Observaciones: 
+- Se entrevistaron a tres personas, una por cada rol: un entrenador de baloncesto, un deportista de baloncesto y un preparador físico.
+- Se pidió consentimiento a cada uno de los entrevistados, no se solicitó nombres ni otros datos personales para conservar anonimidad.
+
+**Respuestas:** [preguntas-y-respuestas.md](./preguntas-y-respuestas.md) | **Tabulación (Anexo B):** [ANEXO-B-tabulacion-entrevistas.md](./ANEXO-B-tabulacion-entrevistas.md)
 
 ---
 
@@ -73,11 +85,15 @@ Instrumentos diseñados para el levantamiento de evidencia en campo del proyecto
 
 ---
 
-## A2. Cuestionario Digital (Google Forms / Microsoft Forms)
+## A2. Cuestionario Digital
+
+**Plataforma:** Google Forms
+**Base de respuestas (CSV):** [CuestionarioDigital-respuestas.csv](./CuestionarioDigital-respuestas.csv) | **Tabulación (Anexo C):** [ANEXO-C-tabulacion-cuestionario.md](./ANEXO-C-tabulacion-cuestionario.md)
+**Enlace a la encuesta:** https://docs.google.com/forms/d/e/1FAIpQLSfcTCr4h4WmD8VApjWAIjMIFYLs40AtEdngNpPP_4gK42KxkA/viewform?usp=dialog
+**Enlace de configuración:** https://docs.google.com/forms/d/19HdMniEDMpk9Wfzb8CtHN6Omp_eOV4bCJZfNpXakUKw/edit#responses
 
 **Objetivo:** Medir la intensidad de las dificultades detectadas y priorizar formatos de salida en una muestra más amplia de entrenadores, preparadores físicos y jugadores, sin desplazamientos físicos.
 **Duración estimada:** 5 a 7 minutos (12 ítems).
-**Regla de diseño:** Sin preguntas de tipo Sí/No. Todas las respuestas permiten cruces por perfil y cálculo de promedios/dispersión.
 
 ### Sección 1: Perfil del encuestado (para segmentación)
 1. **¿Cuál es su rol principal en el baloncesto formativo?** *(Selección única)*
@@ -112,7 +128,7 @@ Instrumentos diseñados para el levantamiento de evidencia en campo del proyecto
 ---
 
 ## Lista de verificación rápida (Guía 01)
-- [ ] Al menos 1 entrevista por cada rol (Entrenador, Deportista, Preparador/Coordinador), mínimo 3 a 5 en total.
-- [ ] Entrevistas codificadas por tema (matriz de codificación → **Anexo B**).
-- [ ] Cuestionario validado con 2–3 personas antes de difundir el enlace; respuestas exportadas y cruzadas por rol (**Anexo C**).
+- [x] Al menos 1 entrevista por cada rol (Entrenador, Deportista, Preparador/Coordinador), mínimo 3 a 5 en total (`E1`, `E2`, `E3`).
+- [x] Entrevistas codificadas por tema (matriz de codificación → [Anexo B](./ANEXO-B-tabulacion-entrevistas.md)).
+- [x] Cuestionario aplicado y respuestas tabuladas ([Anexo C](./ANEXO-C-tabulacion-cuestionario.md)); *nota: muestra actual $n=3$ compuesta por deportistas, pendiente ampliar a entrenadores/preparadores para cruces por rol*.
 - [ ] Cada hallazgo (`H1, H2...`) respaldado por al menos 2 fuentes (entrevista + cuestionario) en la matriz de triangulación (**Anexo E**) antes de pasar a la **Parte A** de la Tarea U2_03.

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototipo de Referencia — Concordancia Angular 2D (Tiro Libre)</title>
+  <style>
+    :root {
+      --bg-app: #f9fafb;
+      --bg-surface: #ffffff;
+      --text-primary: #111827;
+      --text-muted: #4b5563;
+      --border-base: #d1d5db;
+      --border-subtle: #e5e7eb;
+      --accent-primary: #2563eb;
+      --accent-reference: #d97706;
+      --status-error: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--text-primary);
+      background: var(--bg-app);
+    }
+    .app { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+    header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.75rem; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .badge-ref { font-size: 0.75rem; color: var(--text-muted); background: #e5e7eb; padding: 0.25rem 0.6rem; border-radius: 999px; }
+    .topnav { display: flex; gap: 0.5rem; margin: 1rem 0 1.25rem; flex-wrap: wrap; }
+    .nav-btn {
+      border: 1px solid var(--border-base); background: var(--bg-surface); color: var(--text-primary);
+      padding: 0.5rem 0.9rem; border-radius: 8px; cursor: pointer; font-weight: 500;
+    }
+    .nav-btn.active { border-color: var(--accent-primary); color: var(--accent-primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
+    .card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+    .metric-val { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0.25rem 0; }
+    .muted { color: var(--text-muted); font-size: 0.85rem; }
+    .koo-badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: #dcfce7; color: #166534; }
+    .field { display: grid; gap: 0.3rem; margin-bottom: 0.8rem; max-width: 480px; }
+    .field input { padding: 0.45rem 0.6rem; border: 1px solid var(--border-base); border-radius: 6px; font-family: inherit; }
+    .btn-primary { background: var(--accent-primary); color: #fff; border: 0; padding: 0.55rem 1rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .phase-strip { display: flex; height: 36px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-base); margin-top: 0.6rem; }
+    .phase-seg { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 0.75rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border-subtle); }
+    th { color: var(--text-muted); font-weight: 600; }
+    .layout { display: grid; grid-template-columns: 260px 1fr; gap: 1.25rem; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+    .session-item { width: 100%; text-align: left; border: 1px solid var(--border-base); border-radius: 8px; background: #fff; padding: 0.6rem 0.8rem; margin-bottom: 0.5rem; cursor: pointer; }
+    .session-item.active { border-color: var(--accent-primary); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
+    .video-mock { height: 220px; background: #111827; color: #f9fafb; border-radius: 8px; display: grid; place-items: center; text-align: center; padding: 1rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Análisis de tiro libre — Concordancia 2D</h1>
+      <span class="badge-ref">Prototipo de referencia (datos simulados) · Modo offline CPU</span>
+    </header>
+
+    <nav class="topnav" aria-label="Navegación del prototipo">
+      <button class="nav-btn active" onclick="showTab('upload', this)">1. Subir vídeo</button>
+      <button class="nav-btn" onclick="showTab('charts', this)">2. Curvas angulares</button>
+      <button class="nav-btn" onclick="showTab('metrics', this)">3. Tabla y métricas</button>
+      <button class="nav-btn" onclick="showTab('history', this)">4. Historial y reproductor</button>
+    </nav>
+
+    <!-- Pantalla 1 -->
+    <section id="tab-upload" class="card">
+      <h2>Pantalla 1: Carga y lanzamiento asíncrono (UploadPanel)</h2>
+      <p class="muted">Ingesta de video sagital .mp4 (1920x1080, 30 FPS) y coordenadas .csv de Kinovea v2025.2. Sin webcam ni métricas de latencia.</p>
+      <div class="field">
+        <label for="sid">Código de sesión (anónimo)</label>
+        <input id="sid" type="text" value="S01_T01" />
+      </div>
+      <div class="field">
+        <label for="mp4">Archivo de video (.mp4)</label>
+        <input id="mp4" type="text" value="tiro_libre_01_sagital.mp4" readonly />
+      </div>
+      <div class="field">
+        <label for="csv">Coordenadas Kinovea (.csv)</label>
+        <input id="csv" type="text" value="kinovea_tiro_01.csv" readonly />
+      </div>
+      <button class="btn-primary" onclick="showTab('charts', document.querySelectorAll('.nav-btn')[1])">Simular análisis y ver resultados</button>
+    </section>
+
+    <!-- Pantalla 2 -->
+    <section id="tab-charts" class="card hidden">
+      <h2>Pantalla 2: Curvas angulares comparativas (AngleChart + PhaseTimeline)</h2>
+      <p class="muted">Articulación activa: Codo (Hombro–Codo–Muñeca) · Sesión S01_T01 · N = 94 frames alineados</p>
+      <svg viewBox="0 0 700 180" style="width:100%; height:auto; border:1px solid #e5e7eb; border-radius:8px; background:#fff;">
+        <polyline fill="none" stroke="#2563eb" stroke-width="3" points="20,140 120,130 240,105 360,70 480,35 600,28 680,32" />
+        <polyline fill="none" stroke="#d97706" stroke-width="3" stroke-dasharray="6,4" points="20,142 120,128 240,108 360,66 480,38 600,30 680,33" />
+        <text x="25" y="25" font-size="12" fill="#2563eb">━━ MediaPipe Pose</text>
+        <text x="165" y="25" font-size="12" fill="#d97706">┈ ┈ Kinovea (vectorial)</text>
+      </svg>
+      <div class="phase-strip" aria-label="Línea de fases del tiro">
+        <div class="phase-seg" style="width:28%; background:#64748b;">Preparación</div>
+        <div class="phase-seg" style="width:32%; background:#2563eb;">Elevación</div>
+        <div class="phase-seg" style="width:20%; background:#059669;">Liberación</div>
+        <div class="phase-seg" style="width:20%; background:#7c3aed;">Seguimiento</div>
+      </div>
+    </section>
+
+    <!-- Pantalla 3 -->
+    <section id="tab-metrics" class="hidden">
+      <div class="grid-3">
+        <div class="card">
+          <div class="muted">MAE (Codo / Rodilla)</div>
+          <div class="metric-val">3.42° / 2.85°</div>
+          <div class="muted">Error absoluto medio</div>
+        </div>
+        <div class="card">
+          <div class="muted">RMSE (Codo / Rodilla)</div>
+          <div class="metric-val">4.18° / 3.51°</div>
+          <div class="muted">Raíz del error cuadrático medio</div>
+        </div>
+        <div class="card">
+          <div class="muted">ICC(2,1) Acuerdo Absoluto</div>
+          <div class="metric-val">0.93 <span class="koo-badge">Excelente</span></div>
+          <div class="muted">IC 95% [0.89, 0.96] · p &lt; 0.001</div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Pantalla 3: Tabla sincrónica por fotograma (DatasetTable)</h2>
+        <table>
+          <thead>
+            <tr><th>Frame (i)</th><th>Tiempo (s)</th><th>θ MediaPipe (°)</th><th>θ Kinovea (°)</th><th>Δθ (°)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>20</td><td>0.67</td><td>92.40</td><td>90.10</td><td>+2.30</td></tr>
+            <tr><td>21</td><td>0.70</td><td>95.15</td><td>93.00</td><td>+2.15</td></tr>
+            <tr><td>22</td><td>0.73</td><td>99.80</td><td>98.40</td><td>+1.40</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Pantalla 4 -->
+    <section id="tab-history" class="layout hidden">
+      <aside class="card">
+        <h3>Sesiones (anónimas)</h3>
+        <button class="session-item active"><strong>S01_T01</strong><br><span class="muted">94 frames · ICC 0.93</span></button>
+        <button class="session-item"><strong>S01_T02</strong><br><span class="muted">88 frames · ICC 0.91</span></button>
+        <button class="session-item"><strong>S01_T03</strong><br><span class="muted">91 frames · ICC 0.89</span></button>
+      </aside>
+      <section class="card">
+        <h2>Pantalla 4: Reproductor anotado (VideoPlayer)</h2>
+        <div class="video-mock">
+          <div>
+            <strong>Vista previa de video anotado (.mp4)</strong><br />
+            <span class="muted" style="color:#d1d5db;">Esqueleto 2D + ángulos de codo/rodilla por fotograma · Frame 42 / 94 (1.40 s)</span>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    function showTab(name, btn) {
+      ['upload', 'charts', 'metrics', 'history'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

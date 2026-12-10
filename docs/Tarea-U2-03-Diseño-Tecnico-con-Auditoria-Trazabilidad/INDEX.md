@@ -9,6 +9,8 @@
 | **Instrucciones** | Consigna, cronograma, Partes A–D, actas de auditoría y rúbricas | [INSTRUCCIONES/INDEX.md](./INSTRUCCIONES/INDEX.md) |
 | **Guía 01 (U2_02)** | Levantamiento, tabulación, triangulación y procesos AS-IS/TO-BE (insumo para Parte A) | [Guia-01-Elicitacion/INDEX.md](./Guia-01-Elicitacion/INDEX.md) |
 | **Guía 02 (U2_03)** | Diseño técnico detallado, módulos, C4, datos, prototipo, decisiones y trazabilidad (base para Parte B) | [Guia-02-diseño-tecnico/INDEX.md](./Guia-02-diseño-tecnico/INDEX.md) |
+| **Parte A (Requerimientos y Anexos A–E)** | Consolidación de requerimientos (`Anexo F`) y evidencias de campo (`Anexos A–E`) | [PARTE-A/INDEX.md](./PARTE-A/INDEX.md) |
+| **Parte B (Diseño Técnico y Anexos G–J)** | Módulos, Arquitectura C4, Datos, Prototipo, Decisiones y Trazabilidad | [PARTE-B/INDEX.md](./PARTE-B/INDEX.md) |
 
 ## Flujo de ejecución
 

@@ -1,6 +1,6 @@
 # Parte A: Consolidación de Requerimientos (Anexo F y Resumen)
 
-Consolidación del catálogo definitivo de requerimientos para el proyecto **Evaluación de concordancia angular 2D entre MediaPipe y Kinovea en tiro libre de baloncesto**, siguiendo la [Tarea U2_03 (Parte A)](./Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/INSTRUCCIONES/01-instrucciones-requerimientos-diseño.md) y la [Guía 02 (sección 3.1)](./Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/Guia-02-diseño-tecnico/02-requerimientos-a-modulos.md).
+Consolidación del catálogo definitivo de requerimientos para el proyecto **Evaluación de concordancia angular 2D entre MediaPipe y Kinovea en tiro libre de baloncesto**, siguiendo la [Tarea U2_03 (Parte A)](../INSTRUCCIONES/01-instrucciones-requerimientos-diseño.md) y la [Guía 02 (sección 3.1)](../Guia-02-diseño-tecnico/02-requerimientos-a-modulos.md).
 
 ---
 
@@ -8,17 +8,16 @@ Consolidación del catálogo definitivo de requerimientos para el proyecto **Eva
 
 De acuerdo con el criterio **C2.4** del acta de auditoría (*"cada requerimiento nace de un hallazgo o de una restricción declarada"*), los requerimientos se trazan a dos fuentes complementarias:
 
-### 1.1 Hallazgos de campo (a confirmar con [Anexo A](./ANEXO-A-instrumentos-elicitacion.md))
-*Nota: Los valores cuantitativos entre corchetes `[...]` se completan al tabular las entrevistas (Anexo B) y el cuestionario (Anexo C).*
+### 1.1 Hallazgos de campo (consolidados en [Anexo E](./ANEXOS/ANEXO-E-matriz-triangulacion.md))
 
-| Código | Hallazgo (enunciado base) | Fuentes previstas | Fuerza esperada | Tipo de aporte |
+| Código | Hallazgo | Fuentes confirmadas | Fuerza | Tipo de aporte |
 | :--- | :--- | :--- | :---: | :--- |
-| **H1** | La evaluación de la mecánica de tiro libre en cancha se realiza únicamente por observación visual y verbal, sin mediciones objetivas de ángulos articulares entre sesiones. | Entrevistas (Entrenadores/Preparador) + Cuestionario (ítems 5, 6, 7) | **Alta** | Falencia |
-| **H2** | El seguimiento de la postura de tiro no puede depender de marcadores físicos o sensores adheridos al cuerpo porque alteran la naturalidad del gesto y son inviables operativamente en grupos de 20–30 deportistas. | Entrevistas (Entrenadores/Deportistas) + Cuestionario (ítem 9) | **Alta** | Necesidad / Restricción |
-| **H3** | El cuerpo técnico requiere visualizar de forma clara la evolución temporal de codo y rodilla y las métricas de concordancia sin interpretar archivos crudos de coordenadas. | Entrevistas (Entrenadores/Preparador) + Cuestionario (ranking ítem 11) | **Media** | Idea de solución |
+| **H1** | La evaluación de la mecánica de tiro libre en cancha se realiza por observación visual y repetición, sin trazabilidad cuantitativa entre sesiones (`0 %` de registro postural semanal). | Entrevistas `3/3` ([Anexo B](./ANEXOS/ANEXO-B-tabulacion-entrevistas.md)) + Cuestionario ítems 4–5 ([Anexo C](./ANEXOS/ANEXO-C-tabulacion-cuestionario.md)) + AS-IS pasos 2 y 4 ([Anexo D](./ANEXOS/ANEXO-D-procesos-as-is-to-be.md)) | **Alta** | Falencia |
+| **H2** | Resulta difícil detectar desviaciones articulares en la fase rápida de liberación y se requiere medición sin marcadores físicos ni sensores adheridos al cuerpo. | Entrevistas `3/3` (`E1–E3`) + Cuestionario ítem 10 (`4,00`, `66,7 %` acuerdo) e ítem 12 + AS-IS pasos 2, 3 y 5 | **Alta** | Necesidad |
+| **H3** | Se requiere visualizar de forma clara la evolución angular de codo y rodilla junto con métricas de confiabilidad integradas sin pasos manuales dispersos. | Entrevistas (`E2`, `E3`) + Cuestionario ranking ítem 11 (tabla `1,67`, gráfica `2,00`) + TO-BE paso 6 | **Media** | Idea de solución |
 
 ### 1.2 Restricciones metodológicas y técnicas declaradas (protocolo de investigación)
-Derivadas de [01-alcance.md](./CONTEXTO/01-alcance.md), [02-requisitos.md](./CONTEXTO/02-requisitos.md) y el objetivo específico 3:
+Derivadas de [01-alcance.md](../../CONTEXTO/01-alcance.md), [02-requisitos.md](../../CONTEXTO/02-requisitos.md) y el objetivo específico 3:
 
 | Código | Restricción / Precondición metodológica | Origen |
 | :--- | :--- | :--- |
@@ -66,4 +65,4 @@ Derivadas de [01-alcance.md](./CONTEXTO/01-alcance.md), [02-requisitos.md](./CON
 - [x] Existen al menos 4 RNF medibles (5 definidos: `RNF-01` a `RNF-05`, respetando la exclusión de latencia/FPS computacional).
 - [x] Priorización **MoSCoW** aplicada; todos los hallazgos de fuerza alta (`H1`, `H2`) y restricciones críticas tienen al menos un requerimiento `Must`.
 - [x] Todos los requerimientos `Must` cuentan con criterio de aceptación en formato **Dado / Cuando / Entonces**.
-- [ ] **Pendiente del usuario:** reemplazar los valores entre corchetes `[...]` de `H1–H3` con los conteos y porcentajes reales una vez aplicadas las entrevistas y el cuestionario del [Anexo A](./ANEXO-A-instrumentos-elicitacion.md).
+- [x] Hallazgos `H1–H3` trazados a evidencia real de campo ([Anexo B](./ANEXOS/ANEXO-B-tabulacion-entrevistas.md), [Anexo C](./ANEXOS/ANEXO-C-tabulacion-cuestionario.md), [Anexo D](./ANEXOS/ANEXO-D-procesos-as-is-to-be.md) y [Anexo E](./ANEXOS/ANEXO-E-matriz-triangulacion.md)).
