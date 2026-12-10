@@ -1,8 +1,8 @@
-# Índice: Tarea U2_03 — Diseño técnico con auditoría de coherencia y trazabilidad
+# Índice: Instrucciones de la Tarea U2_03 — Diseño técnico con auditoría de coherencia y trazabilidad
 
 Navegación rápida de las instrucciones, actas, cronograma de entregas y rúbricas de la **Tarea U2_03**.
 
-- **Índice superior:** [docs/INSTRUCCIONES/INDEX.md](../INDEX.md)
+- **Índice superior:** [docs/Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/INDEX.md](../INDEX.md)
 - **Guías relacionadas:** [Guía 01 — Elicitación](../Guia-01-Elicitacion/INDEX.md) | [Guía 02 — Diseño técnico](../Guia-02-diseño-tecnico/INDEX.md)
 
 ## Archivos del directorio

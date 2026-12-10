@@ -2,8 +2,8 @@
 
 Navegación rápida de la **Guía U2_03** (*Diseño técnico detallado de la solución*), referencia principal para la **Parte B** (y consolidación de la **Parte A**) de la Tarea U2_03.
 
-- **Índice superior:** [docs/INSTRUCCIONES/INDEX.md](../INDEX.md)
-- **Documentos relacionados:** [Tarea U2_03](../Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/INDEX.md) | [Guía 01 — Elicitación](../Guia-01-Elicitacion/INDEX.md)
+- **Índice superior:** [docs/Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/INDEX.md](../INDEX.md)
+- **Documentos relacionados:** [Instrucciones Tarea U2_03](../INSTRUCCIONES/INDEX.md) | [Guía 01 — Elicitación](../Guia-01-Elicitacion/INDEX.md)
 
 ## Archivos del directorio
 

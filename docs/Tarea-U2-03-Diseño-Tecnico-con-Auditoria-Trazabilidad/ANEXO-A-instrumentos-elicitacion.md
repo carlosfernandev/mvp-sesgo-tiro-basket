@@ -1,6 +1,6 @@
 # Anexo A: Instrumentos de Recolección de Información (Guía U2_02)
 
-Instrumentos diseñados para el levantamiento de evidencia en campo del proyecto **Evaluación de concordancia angular 2D entre MediaPipe y Kinovea en tiro libre de baloncesto** ([01-alcance.md](./CONTEXTO/01-alcance.md)), alineados a las reglas de [Guia-01-Elicitacion](./INSTRUCCIONES/Guia-01-Elicitacion/02-entrevistas-cuestionarios.md).
+Instrumentos diseñados para el levantamiento de evidencia en campo del proyecto **Evaluación de concordancia angular 2D entre MediaPipe y Kinovea en tiro libre de baloncesto** ([01-alcance.md](./CONTEXTO/01-alcance.md)), alineados a las reglas de [Guia-01-Elicitacion](./Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/Guia-01-Elicitacion/02-entrevistas-cuestionarios.md).
 
 > **Enfoque del levantamiento:** Todas las preguntas se centran en el análisis de la **mecánica de tiro libre** (fluidez del gesto y posicionamiento articular de codo y rodilla durante la ejecución), **no en la efectividad deportiva** (si el balón encesta o falla), aunque la efectividad dependa de dicha mecánica.
 

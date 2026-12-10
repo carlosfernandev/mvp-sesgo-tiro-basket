@@ -2,8 +2,8 @@
 
 Navegación rápida de la **Guía U2_02** (*Levantamiento, tabulación y presentación ejecutiva de resultados*), insumo base para la **Parte A** de la Tarea U2_03.
 
-- **Índice superior:** [docs/INSTRUCCIONES/INDEX.md](../INDEX.md)
-- **Documentos relacionados:** [Tarea U2_03](../Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/INDEX.md) | [Guía 02 — Diseño técnico](../Guia-02-diseño-tecnico/INDEX.md)
+- **Índice superior:** [docs/Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/INDEX.md](../INDEX.md)
+- **Documentos relacionados:** [Instrucciones Tarea U2_03](../INSTRUCCIONES/INDEX.md) | [Guía 02 — Diseño técnico](../Guia-02-diseño-tecnico/INDEX.md)
 
 ## Archivos del directorio
 
@@ -18,5 +18,5 @@ Navegación rápida de la **Guía U2_02** (*Levantamiento, tabulación y present
 
 ## Conexión con la Tarea U2_03
 
-- El punto de partida de la **Parte A** en [Tarea U2_03](../Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/01-instrucciones-requerimientos-diseño.md) es la tabla `Hallazgo -> Requerimiento preliminar` definida en [04-triangulacion.md (sección 6.3)](./04-triangulacion.md).
-- Los criterios de auditoría **C2 (Diagnóstico y requerimientos)** y **C4 (Presentación)** en [Acta de auditoría](../Tarea-U2-03-Diseño-Tecnico-con-Auditoria-Trazabilidad/02-acta-de-auditoria.md) verifican directamente el cumplimiento de esta guía.
+- El punto de partida de la **Parte A** en [Instrucciones Tarea U2_03](../INSTRUCCIONES/01-instrucciones-requerimientos-diseño.md) es la tabla `Hallazgo -> Requerimiento preliminar` definida en [04-triangulacion.md (sección 6.3)](./04-triangulacion.md).
+- Los criterios de auditoría **C2 (Diagnóstico y requerimientos)** y **C4 (Presentación)** en [Acta de auditoría](../INSTRUCCIONES/02-acta-de-auditoria.md) verifican directamente el cumplimiento de esta guía.
