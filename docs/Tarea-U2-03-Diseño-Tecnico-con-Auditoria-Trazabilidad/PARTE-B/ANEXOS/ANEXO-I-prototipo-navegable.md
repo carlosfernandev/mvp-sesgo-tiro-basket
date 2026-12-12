@@ -4,14 +4,9 @@ Especificación funcional del prototipo web implementado en React (`frontend/src
 
 ---
 
-## I1. Acceso al Prototipo y Documentación de Diseño
+## I1. Alcance Visual y Evidencia del Prototipo React (Ejecución Local)
 
-El prototipo es una aplicación web funcional local (**React 18 + Vite** conectado a la API **FastAPI**) incluida en este repositorio, acompañada de su documentación de diseño visual:
-- **Código fuente del prototipo:** [frontend/src/App.tsx](../../../../frontend/src/App.tsx)
-- **Documentación visual y maqueta navegable:** [docs/prototipo/INDEX.md](../../../prototipo/INDEX.md) ([wireframes.md](../../../prototipo/wireframes.md), [kit-diseno-frontend.md](../../../prototipo/kit-diseno-frontend.md) e [index.html](../../../prototipo/index.html))
-- **Ejecución local en navegador:**
-  - Con Docker Compose: `docker compose up` y abrir `http://localhost:5173` (o puerto configurado en `docker-compose.yml`).
-  - En modo desarrollo local: iniciar backend FastAPI y ejecutar `npm run dev` en `frontend/`.
+Dado que el sistema opera estrictamente en modo *offline* sobre CPU local (`RNF-01`) y resguarda grabaciones de un deportista menor de edad bajo la LOPDP (`RNF-04`), **no se publica un enlace navegable en servidores externos**. En su lugar, se presentan las interfaces reales del prototipo implementado en **React 18 + Vite** (`frontend/src/`) procesando un video en plano sagital de un jugador de baloncesto, lo que evidencia la aplicación práctica de la ingesta, reproducción sincronizada, segmentación de fases y graficación angular 2D en su estado actual de avance (previo a incorporar la carga conjunta del `.csv` de Kinovea y el panel de métricas comparativas `MAE`, `RMSE` e `ICC(2,1)`).
 
 *(Nota para entrega en PDF: adjuntar capturas de pantalla de las 4 vistas ejecutándose localmente con datos reales o de prueba, y verificar que cualquier enlace externo de video/repositorio abra sin pedir permisos).*
 

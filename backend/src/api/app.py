@@ -99,13 +99,31 @@ MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 FFMPEG_BIN = "/usr/bin/ffmpeg"
 FFPROBE_BIN = "/usr/bin/ffprobe"
 
-# WHY libopenh264 and not libx264: this ffmpeg build was compiled WITHOUT
-# libx264 (check `ffmpeg -encoders | grep 264`: only libopenh264 is listed),
-# so requesting libx264 fails at encode time. libopenh264 IS real H.264
-# (codec_name=h264 on probe), which is exactly what Chrome/Firefox need; the
-# old cv2.VideoWriter default (mp4v = MPEG-4 Part 2, codec_name=mpeg4) is what
-# browsers cannot play, which is the past bug this endpoint fixes.
-VIDEO_ENCODER = "libopenh264"
+# WHY auto-detect between libx264 and libopenh264: Debian/container ffmpeg
+# ships libx264 (without libopenh264), whereas Fedora's ffmpeg-free ships
+# libopenh264 (without libx264). Both produce real H.264 (codec_name=h264)
+# that browsers can play, unlike OpenCV's mp4v default.
+def _detect_h264_encoder():
+    """Return an available H.264 encoder for ffmpeg (env override or probe)."""
+    override = os.environ.get("VIDEO_ENCODER")
+    if override:
+        return override
+    try:
+        out = subprocess.check_output(
+            [FFMPEG_BIN, "-hide_banner", "-encoders"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "libx264"
+    for candidate in ("libx264", "libopenh264"):
+        if re.search(rf"\b{candidate}\b", out):
+            return candidate
+    return "libx264"
+
+
+VIDEO_ENCODER = _detect_h264_encoder()
 
 # WHY fragmented MP4 flags are mandatory: a normal MP4 muxer writes its moov
 # header by SEEKING back to the start of the file, but a stdout pipe is not
@@ -442,23 +460,30 @@ def _reject_traversal(sid):
 
 
 def _session_ids(results_dir):
-    """Sorted ids of valid sessions: subdirs containing angulos_tiro.csv.
+    """Ids of valid sessions ordered newest-first: subdirs containing angulos_tiro.csv.
 
     Args:
         results_dir: directory to scan (one level deep, never recursive, so
             stray nested files cannot inflate the listing).
 
     Returns:
-        Sorted list of directory names. A missing results directory yields an
+        List of directory names sorted by CSV modification time descending
+        (tie-broken by name descending). A missing results directory yields an
         empty list, because "no runs yet" is a normal state, not an error.
     """
     if not os.path.isdir(results_dir):
         return []
-    ids = []
-    for name in sorted(os.listdir(results_dir)):
-        if os.path.isfile(os.path.join(results_dir, name, CSV_FILENAME)):
-            ids.append(name)
-    return ids
+    entries = []
+    for name in os.listdir(results_dir):
+        csv_path = os.path.join(results_dir, name, CSV_FILENAME)
+        if os.path.isfile(csv_path):
+            try:
+                mtime = os.path.getmtime(csv_path)
+            except OSError:
+                mtime = 0.0
+            entries.append((mtime, name))
+    entries.sort(reverse=True)
+    return [name for _, name in entries]
 
 
 def _find_video(results_dir, sid):
@@ -501,15 +526,22 @@ def _read_rows(csv_path):
         missing = [c for c in EXPECTED_COLUMNS if c not in reader.fieldnames]
         if missing:
             raise ValueError("missing columns: %s" % ", ".join(missing))
+        def _parse_optional_float(raw):
+            text = (raw or "").strip()
+            if text == "":
+                return None
+            number = float(text)
+            return None if number != number else number
+
         rows = []
         for lineno, record in enumerate(reader, start=2):
             try:
                 rows.append({
                     "frame": int(float(record["frame"])),
                     "timestamp": float(record["timestamp"]),
-                    "ángulo_codo": float(record["ángulo_codo"]),
-                    "ángulo_rodilla": float(record["ángulo_rodilla"]),
-                    "ángulo_hombro": float(record["ángulo_hombro"]),
+                    "ángulo_codo": _parse_optional_float(record["ángulo_codo"]),
+                    "ángulo_rodilla": _parse_optional_float(record["ángulo_rodilla"]),
+                    "ángulo_hombro": _parse_optional_float(record["ángulo_hombro"]),
                     "fase_asignada": (record["fase_asignada"] or "").strip(),
                 })
             except (TypeError, ValueError):

@@ -55,14 +55,13 @@ Derivadas de [01-alcance.md](../../CONTEXTO/01-alcance.md), [02-requisitos.md](.
 | **RNF-02** | El sistema debe garantizar una tolerancia de cero fotogramas desalineados (`0 frames` de desfase) entre las series de MediaPipe y Kinovea antes de calcular cualquier métrica de concordancia. | RM-03 | **Must** | **Dado** cualquier par de series sometidas al módulo estadístico, **cuando** se valida la precondición de alineación, **entonces** la diferencia entre los conjuntos de índices `Frame (i)` es vacía ($\text{desfase} = 0$); ante cualquier discrepancia, el cálculo se aborta con error controlado. |
 | **RNF-03** | El sistema debe garantizar reproducibilidad determinista del cálculo angular y de `ICC(2,1)` con una variación máxima de $10^{-6}$ entre ejecuciones repetidas sobre las mismas entradas `.mp4` y `.csv`. | RM-03, RM-04 | **Must** | **Dado** un mismo par de archivos de entrada ejecutado dos veces consecutivas, **cuando** se comparan los resultados de `MAE`, `RMSE` e `ICC(2,1)`, **entonces** la diferencia absoluta entre ambas corridas es $\le 10^{-6}$. |
 | **RNF-04** | El sistema debe anonimizar el 100 % de los registros exportados (`.csv`, `.json`, `.png` y vistas del tablero) utilizando exclusivamente identificadores codificados de sesión/sujeto sin exponer nombres ni datos personales del menor. | RM-05 | **Must** | **Dado** el conjunto total de salidas generadas por el sistema, **cuando** se inspeccionan encabezados, rutas de salida y cuerpo JSON/CSV, **entonces** el 0 % de los archivos contiene nombres propios, cédulas o datos identificativos directos del deportista. |
-| **RNF-05** | La interfaz web de resultados debe permitir que al menos el 80 % de los participantes evaluados (entrenadores/evaluadores) interprete correctamente los indicadores `MAE`, `RMSE` e `ICC(2,1)` y la curva angular sin asistencia técnica adicional. | H3 | **Should** | **Dado** el prototipo navegable presentado en la validación con usuarios (C1.6), **cuando** los participantes responden la prueba de comprensión sobre una sesión analizada, **entonces** $\ge 80\%$ identifica correctamente la concordancia y la diferencia angular mostrada. |
 
 ---
 
 ## 3. Lista de verificación de Parte A (según Tarea U2_03)
 
 - [x] Todos los requerimientos siguen el formato `El sistema debe + verbo + objeto + condición`.
-- [x] Existen al menos 4 RNF medibles (5 definidos: `RNF-01` a `RNF-05`, respetando la exclusión de latencia/FPS computacional).
+- [x] Existen al menos 4 RNF medibles (4 definidos: `RNF-01` a `RNF-04`, respetando la exclusión de latencia/FPS computacional).
 - [x] Priorización **MoSCoW** aplicada; todos los hallazgos de fuerza alta (`H1`, `H2`) y restricciones críticas tienen al menos un requerimiento `Must`.
 - [x] Todos los requerimientos `Must` cuentan con criterio de aceptación en formato **Dado / Cuando / Entonces**.
 - [x] Hallazgos `H1–H3` trazados a evidencia real de campo ([Anexo B](./ANEXOS/ANEXO-B-tabulacion-entrevistas.md), [Anexo C](./ANEXOS/ANEXO-C-tabulacion-cuestionario.md), [Anexo D](./ANEXOS/ANEXO-D-procesos-as-is-to-be.md) y [Anexo E](./ANEXOS/ANEXO-E-matriz-triangulacion.md)).

@@ -11,9 +11,11 @@ services:
     volumes:
       # WHY bind mounts instead of COPY: media and model weights are large and
       # gitignored, so they must come from the host and stay out of the image.
-      - ./data/raw:/data/raw
-      - ./data/processed:/data/processed
-      - ./backend/models:/app/models
+      # WHY :z: on SELinux hosts (e.g. Fedora + Podman), bind mounts carry
+      # user_home_t and fail with EACCES unless relabeled for containers.
+      - ./data/raw:/data/raw:z
+      - ./data/processed:/data/processed:z
+      - ./backend/models:/app/models:z
     environment:
       FLASK_HOST: 0.0.0.0
       FLASK_PORT: "5001"

@@ -29,8 +29,8 @@ Dado el enfoque *offline* y analítico del prototipo, las entidades se materiali
 | `REGISTRO_FOTOGRAMA` | `frame_i` | `INTEGER` | Sí | Índice entero exacto del fotograma (`Frame i`). | `RF-02`, `RF-05` |
 | `REGISTRO_FOTOGRAMA` | `tiempo_s` | `FLOAT` | Sí | Estampa temporal calculada como $t_i = i / 30$. | `RF-02` |
 | `REGISTRO_FOTOGRAMA` | `articulacion` | `ENUM` | Sí | Articulación evaluada (`codo`, `rodilla`). | `RF-03`, `RF-04` |
-| `REGISTRO_FOTOGRAMA` | `theta_mediapipe` | `FLOAT` | Sí | Ángulo 2D en grados $[0^\circ, 180^\circ]$ desde MediaPipe Pose. | `RF-04` |
-| `REGISTRO_FOTOGRAMA` | `theta_kinovea` | `FLOAT` | Sí | Ángulo 2D en grados $[0^\circ, 180^\circ]$ desde coordenadas `(x,y)` de Kinovea. | `RF-04`, `RM-03` |
+| `REGISTRO_FOTOGRAMA` | `theta_mediapipe` | `FLOAT` | Sí | Ángulo 2D en grados [0°, 180°] desde MediaPipe Pose. | `RF-04` |
+| `REGISTRO_FOTOGRAMA` | `theta_kinovea` | `FLOAT` | Sí | Ángulo 2D en grados [0°, 180°] desde coordenadas `(x,y)` de Kinovea. | `RF-04`, `RM-03` |
 | `REGISTRO_FOTOGRAMA` | `delta_theta` | `FLOAT` | Sí | Discrepancia puntual $\Delta\theta_i = \theta_{\text{MediaPipe}, i} - \theta_{\text{Kinovea}, i}$. | `RF-06` |
 | `RESULTADO_CONCORDANCIA` | `mae` | `FLOAT` | Sí | Error Absoluto Medio en grados. | `RF-06`, `RNF-03` |
 | `RESULTADO_CONCORDANCIA` | `rmse` | `FLOAT` | Sí | Raíz del Error Cuadrático Medio en grados. | `RF-06`, `RNF-03` |

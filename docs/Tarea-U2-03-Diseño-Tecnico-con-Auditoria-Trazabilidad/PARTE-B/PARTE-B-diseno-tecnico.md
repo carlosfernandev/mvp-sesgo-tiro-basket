@@ -10,21 +10,25 @@ Sección de diseño técnico del anteproyecto **Evaluación de concordancia angu
 
 Los requerimientos consolidados en la [Parte A](../PARTE-A/PARTE-A-requerimientos-consolidados.md) se agrupan en cinco módulos derivados de las etapas del proceso propuesto **TO-BE** ([Anexo D](../PARTE-A/ANEXOS/ANEXO-D-procesos-as-is-to-be.md)), incorporando un módulo transversal de operación *offline* y protección de datos.
 
-### Cinco módulos cubren de forma completa los `11` requerimientos Must, `2` Should y `1` Could
+### Cinco módulos cubren de forma completa los `11` requerimientos Must, `1` Should y `1` Could
 
 | Módulo | Requerimientos por prioridad (MoSCoW) | Actores | Etapa del TO-BE |
 | :--- | :--- | :--- | :--- |
 | **M1. Ingesta y Preparación Temporal** | **Must:** `RF-01`, `RF-02` | Evaluador, Sistema | Pasos 2 y 3 |
 | **M2. Extracción de Pose y Cálculo Angular 2D** | **Must:** `RF-03`, `RF-04` | Sistema | Paso 4 |
 | **M3. Alineación Temporal y Concordancia Estadística** | **Must:** `RF-05`, `RF-06`, `RNF-02`, `RNF-03` · **Should:** `RF-07` | Evaluador, Sistema | Paso 5 |
-| **M4. Visualización y Retroalimentación Técnica** | **Must:** `RF-08` · **Should:** `RNF-05` · **Could:** `RF-09` | Evaluador, Entrenador, Deportista, Sistema | Paso 6 |
+| **M4. Visualización y Retroalimentación Técnica** | **Must:** `RF-08` · **Could:** `RF-09` | Evaluador, Entrenador, Deportista, Sistema | Paso 6 |
 | **M5. Operación Offline y Anonimización Transversal** | **Must:** `RNF-01`, `RNF-04` | Evaluador, Sistema | Transversal |
 
-- **M1. Ingesta y Preparación Temporal:** Recibe de forma asíncrona el archivo de video `.mp4` (1920×1080, 30 FPS) y el archivo `.csv` de coordenadas exportado desde Kinovea v2025.2, preservando la indexación exacta de fotogramas (`Frame i`) y calculando la estampa temporal $t_i = i / 30$. Atiende el hallazgo **H1** y la restricción **RM-02**; opera sobre metadatos de video y rutas/archivos codificados de sesión.
-- **M2. Extracción de Pose y Cálculo Angular 2D:** Ejecuta la detección de postura sin marcadores con MediaPipe Pose (BlazePose, enfoque *Top-Down*) sobre el plano sagital derecho para obtener coordenadas 2D $(x, y)$ de codo y rodilla, y aplica la misma función vectorial de producto escalar tanto a MediaPipe como a Kinovea. Atiende el hallazgo **H2** y las restricciones **RM-01** y **RM-03**; procesa arreglos de coordenadas $(P_1, P_2, P_3)$ por fotograma.
-- **M3. Alineación Temporal y Concordancia Estadística:** Filtra la serie automática de MediaPipe al rango exacto de fotogramas `Frame (i)` digitalizados en Kinovea (tolerancia de `0` fotogramas desalineados), construye el `DataFrame` sincrónico por lanzamiento y calcula `MAE`, `RMSE`, $\Delta\theta_i$ e `ICC(2,1)` con `pingouin` (IC 95%, $p < 0.05$, clasificación Koo & Li), además de exportar `.csv` y `.png`. Atiende **H1**, **RM-03** y **RM-04**; consume series angulares alineadas y genera métricas y tablas resumen del corpus ($M = 10$).
-- **M4. Visualización y Retroalimentación Técnica:** Renderiza en el cliente web React el payload JSON entregado por Python (tablas sincrónicas, curvas $\theta_{\text{MediaPipe}}$ vs. $\theta_{\text{Kinovea}}$, indicadores con etiqueta Koo & Li, matriz global y video anotado opcional), manteniendo cero lógica matemática o estadística en el navegador. Atiende el hallazgo **H3** y **RM-04** para facilitar la interpretación al entrenador y al deportista.
-- **M5. Operación Offline y Anonimización Transversal:** Garantiza que todo el flujo se ejecute en modo *offline* sobre CPU estándar (sin GPU dedicada ni captura en vivo) y que el 100 % de los registros, rutas y salidas utilicen códigos anónimos de sujeto/sesión sin exponer datos personales del deportista menor de edad. Atiende las restricciones **RM-02** y **RM-05**.
+- **M1. Ingesta y Preparación Temporal:** Tiene como propósito recibir de forma asíncrona los archivos de entrada y establecer la base temporal común sin captura en vivo, atendiendo el hallazgo **H1** y la restricción **RM-02**. Maneja los metadatos del archivo `.mp4` (1920×1080, 30 FPS), el archivo `.csv` crudo de Kinovea v2025.2 y la entidad `SESION_LANZAMIENTO` con índices enteros `Frame (i)` y estampas $t_i = i / 30$.
+
+- **M2. Extracción de Pose y Cálculo Angular 2D:** Tiene como propósito detectar sin marcadores físicos los puntos anatómicos en plano sagital derecho mediante MediaPipe Pose (BlazePose, enfoque *Top-Down*) y calcular los ángulos internos aplicando la misma función vectorial de producto escalar tanto a MediaPipe como a Kinovea, atendiendo **H2**, **RM-01** y **RM-03**. Maneja arreglos de coordenadas 2D $(P_1, P_2, P_3)$ de codo y rodilla y puebla `theta_mediapipe` y `theta_kinovea` en `REGISTRO_FOTOGRAMA`.
+
+- **M3. Alineación Temporal y Concordancia Estadística:** Tiene como propósito filtrar la serie automática al rango exacto de fotogramas `Frame (i)` digitalizados en Kinovea (tolerancia de `0` fotogramas desalineados) y cuantificar el error y acuerdo absoluto del prototipo, atendiendo **H1**, **RM-03** y **RM-04**. Consume las series de `REGISTRO_FOTOGRAMA` y genera las entidades `RESULTADO_CONCORDANCIA` (`MAE`, `RMSE`, $\Delta\theta_i$, `ICC(2,1)`, IC 95 %, $p$-valor, clasificación Koo & Li) y `RESUMEN_CORPUS` ($M = 10$), además de archivos `.csv` y `.png`.
+
+- **M4. Visualización y Retroalimentación Técnica:** Tiene como propósito presentar en el cliente web React las tablas sincrónicas, curvas $\theta_{\text{MediaPipe}}$ vs. $\theta_{\text{Kinovea}}$, indicadores con etiqueta Koo & Li y video anotado opcional sin ejecutar cálculos matemáticos en el navegador, atendiendo **H3** y **RM-04**. Consume exclusivamente el payload JSON serializado desde `REGISTRO_FOTOGRAMA`, `RESULTADO_CONCORDANCIA` y `RESUMEN_CORPUS`.
+
+- **M5. Operación Offline y Anonimización Transversal:** Tiene como propósito garantizar la ejecución íntegra en modo *offline* sobre CPU estándar (sin GPU dedicada ni streaming) y proteger la identidad del deportista menor de edad conforme a LOPDP, atendiendo **RM-02** y **RM-05**. Gestiona la entidad `SUJETO` (`codigo_sujeto`) y las rutas locales codificadas en `data/raw` y `data/processed` sin almacenar nombres ni cédulas.
 
 ---
 
@@ -160,7 +164,7 @@ Conforme a la **Ley Orgánica de Protección de Datos Personales (LOPDP)** de Ec
 
 ## B4. Prototipo de Pantallas Clave (Guía 02, sección 6)
 
-Siguiendo la variante **Datos, analítica o IA**, el prototipo se concentra en **4 pantallas clave** del tablero analítico implementado en React (`frontend/src/`), cubriendo las tareas principales del **TO-BE** y los requerimientos **Must**. La especificación completa y la guía de acceso navegable se encuentran en el [Anexo I](./ANEXOS/ANEXO-I-prototipo-navegable.md).
+Siguiendo la variante **Datos, analítica o IA**, el prototipo se concentra en **4 pantallas clave** del tablero analítico implementado en React (`frontend/src/`), cubriendo las tareas principales del **TO-BE** y los requerimientos **Must**. Al tratarse de un sistema de ejecución estrictamente local/*offline* en CPU (`RNF-01`) con videos protegidos bajo LOPDP (`RNF-04`), no se expone un enlace navegable público: la evidencia funcional se documenta mediante capturas reales del cliente React operando sobre un video en plano sagital de un jugador (avance actual con extracción 2D, fases y curvas, previo a integrar el `.csv` de Kinovea y el cálculo final de métricas), detalladas en el [Anexo I](./ANEXOS/ANEXO-I-prototipo-navegable.md).
 
 ### Cuatro pantallas clave materializan las tareas del TO-BE y cubren el 100 % de los flujos de usuario
 
@@ -190,7 +194,7 @@ Siguiendo la variante **Datos, analítica o IA**, el prototipo se concentra en *
 | **Referencia de comparación** | Kinovea v2025.2 (`.csv` `(x,y)` + vector en Python) | Ángulos textuales de Kinovea, sistema MoCap 3D | Presupuesto cero sin sensores ni marcadores físicos y equivalencia matemática exacta al calcular $\theta$ con la misma función vectorial. | `RF-04`, `RM-03`, `H2` |
 | **Backend y API REST** | Python 3 + FastAPI + Uvicorn | Flask, Django, Node.js/Express | Integración directa con el ecosistema científico (`mediapipe`, `numpy`, `pandas`, `pingouin`) y contratos JSON tipados para React. | `RF-01`–`RF-08`, `RNF-03` |
 | **Cálculo de `ICC(2,1)`** | `pingouin.intraclass_corr` | Implementación manual, SPSS externo | Implementa nativamente `ICC(2,1)` de efectos aleatorios, acuerdo absoluto y medición única con IC 95% y $p$-valor dentro del pipeline. | `RF-06`, `RM-04`, `H3` |
-| **Frontend y graficación** | React + Recharts / Chart.js | Gráficas estáticas únicamente, Angular, Vue | Renderizado interactivo de series temporales sin duplicar lógica matemática en el navegador; experiencia previa del equipo. | `RF-08`, `H3`, `RNF-05` |
+| **Frontend y graficación** | React + Recharts / Chart.js | Gráficas estáticas únicamente, Angular, Vue | Renderizado interactivo de series temporales sin duplicar lógica matemática en el navegador; experiencia previa del equipo. | `RF-08`, `H3` |
 | **Persistencia de datos** | Archivos locales (`.csv`/`.json`) + `pandas` | PostgreSQL, MongoDB | Volumen acotado ($M = 10$ tiros), portabilidad directa del corpus y cero sobrecarga de motor de base de datos en laptop personal. | `RF-07`, `RNF-01`, `RNF-04` |
 | **Despliegue** | CPU local / Docker Compose | Nube pública (AWS/GCP) | Operación *offline* sin GPU y resguardo local de videos de un deportista menor de edad conforme a LOPDP. | `RNF-01`, `RNF-04`, `RM-05` |
 
@@ -201,7 +205,7 @@ La solución es técnicamente factible porque el equipo domina el stack seleccio
 
 ## B6. Matriz de Trazabilidad y Presentación Ejecutiva (Guía 02, sección 9)
 
-La matriz completa de los `14` requerimientos se encuentra en el [Anexo J](./ANEXOS/ANEXO-J-matriz-trazabilidad.md). Las exhibiciones de este documento aplican las reglas ejecutivas de la **sección 9.1** (títulos-conclusión, resumen en el cuerpo y detalle completo en los **Anexos F–J**).
+La matriz completa de los `13` requerimientos se encuentra en el [Anexo J](./ANEXOS/ANEXO-J-matriz-trazabilidad.md). Las exhibiciones de este documento aplican las reglas ejecutivas de la **sección 9.1** (títulos-conclusión, resumen en el cuerpo y detalle completo en los **Anexos F–J**).
 
 ### Los `11` requerimientos Must trazan sin huecos desde su origen hasta los objetivos específicos
 
@@ -217,7 +221,7 @@ La matriz completa de los `14` requerimientos se encuentra en el [Anexo J](./ANE
 | RM-02 | **RNF-01** | **Must** | M5 | Contenedores CPU (`docker-compose`) | `SESION_LANZAMIENTO` | 1. Carga sin webcam | OE2 |
 | RM-03 | **RNF-02** | **Must** | M3 | `core/analisis_tiro.py` (`desfase=0`) | `REGISTRO_FOTOGRAMA` | 3. Tabla (`DatasetTable`) | OE3 |
 | RM-03, RM-04 | **RNF-03** | **Must** | M3 | `core/analisis_tiro.py` | `RESULTADO_CONCORDANCIA` | 3. Métricas (`AnalysisDetail`) | OE3 |
-| RM-05 | **RNF-04** | **Must** | M5 | `api/app.py` + `data/` | `SUJETO`, `SESION_LANZAMIENTO` | 4. Historial (`HistoryPanel`) | OE1, OE2 |
+| RM-05 | **RNF-04** | **Must** | M5 | `api/app.py` + `data/` | `SUJETO`, `SESION_LANZAMIENTO` | 4. Historial (`HistoryPanel`) | OE2 |
 
 ---
 
@@ -225,7 +229,7 @@ La matriz completa de los `14` requerimientos se encuentra en el [Anexo J](./ANE
 
 - [x] Todo requerimiento `Must` tiene módulo, componente, entidades y pantalla asignada ([Anexo J](./ANEXOS/ANEXO-J-matriz-trazabilidad.md)).
 - [x] Todo módulo (`M1–M5`) y toda entidad (`SUJETO` a `RESUMEN_CORPUS`) se usan en al menos un requerimiento.
-- [x] Los `5` RNF son medibles y respetan la prohibición de métricas de latencia/FPS computacional.
+- [x] Los `4` RNF son medibles y respetan la prohibición de métricas de latencia/FPS computacional.
 - [x] Cada diagrama (Contexto, Contenedores, Flujo de datos, Modelo ER) cuenta con narrativa.
 - [x] Cada tecnología tiene alternativas y criterio decisivo en la tabla de decisiones, más factibilidad en 3 líneas.
 - [x] Las exhibiciones del cuerpo utilizan títulos-conclusión.

@@ -1,6 +1,6 @@
 # Anexo J: Matriz de Trazabilidad Completa (Punta a Punta)
 
-Trazabilidad íntegra desde el hallazgo de campo o restricción metodológica hasta el objetivo específico para los `14` requerimientos consolidados (`RF-01`–`RF-09` y `RNF-01`–`RNF-05`), sin huecos en los requerimientos **Must**, conforme a la [Guía 02 — Sección 9](../../Guia-02-diseño-tecnico/06-trazabilidad-y-estructura-doc.md) y el criterio de auditoría **C3.6**.
+Trazabilidad íntegra desde el hallazgo de campo o restricción metodológica hasta el objetivo específico para los `13` requerimientos consolidados (`RF-01`–`RF-09` y `RNF-01`–`RNF-04`), sin huecos en los requerimientos **Must**, conforme a la [Guía 02 — Sección 9](../../Guia-02-diseño-tecnico/06-trazabilidad-y-estructura-doc.md) y el criterio de auditoría **C3.6**.
 
 | Código | Prioridad | Hallazgo / RM de origen | Módulo | Componente / Contenedor | Entidades | Pantalla del prototipo | Objetivo específico |
 | :---: | :---: | :---: | :---: | :--- | :--- | :--- | :---: |
@@ -16,5 +16,4 @@ Trazabilidad íntegra desde el hallazgo de campo o restricción metodológica ha
 | **RNF-01** | **Must** | RM-02 | **M5** | Contenedores locales CPU (`docker-compose.yml`) | `SESION_LANZAMIENTO` | 1. Carga sin webcam (`UploadPanel`) | OE2 |
 | **RNF-02** | **Must** | RM-03 | **M3** | `core/analisis_tiro.py` (Guardia `desfase = 0`) | `REGISTRO_FOTOGRAMA` | 3. Tabla sincrónica (`DatasetTable`) | OE3 |
 | **RNF-03** | **Must** | RM-03, RM-04 | **M3** | `core/analisis_tiro.py` (Cálculo determinista) | `RESULTADO_CONCORDANCIA` | 3. Panel de métricas (`AnalysisDetail`) | OE3 |
-| **RNF-04** | **Must** | RM-05 | **M5** | `api/app.py` + almacenamiento local (`data/`) | `SUJETO`, `SESION_LANZAMIENTO` | 4. Historial codificado (`HistoryPanel`) | OE1, OE2 |
-| **RNF-05** | **Should** | H3 | **M4** | SPA React (`AngleChart`, `DatasetTable`) | `RESULTADO_CONCORDANCIA` | 2 y 3. Tablero de resultados | OE3 |
+| **RNF-04** | **Must** | RM-05 | **M5** | `api/app.py` + almacenamiento local (`data/`) | `SUJETO`, `SESION_LANZAMIENTO` | 4. Historial codificado (`HistoryPanel`) | OE2 |

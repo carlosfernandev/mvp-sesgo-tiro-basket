@@ -167,6 +167,13 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
     }
+    (function () {
+      const tabMap = { upload: 0, charts: 1, metrics: 2, history: 3 };
+      const q = new URLSearchParams(window.location.search).get('tab') || window.location.hash.replace('#', '');
+      if (q && Object.prototype.hasOwnProperty.call(tabMap, q)) {
+        showTab(q, document.querySelectorAll('.nav-btn')[tabMap[q]]);
+      }
+    })();
   </script>
 </body>
 </html>

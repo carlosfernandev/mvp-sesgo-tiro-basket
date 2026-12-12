@@ -4,13 +4,16 @@
 # keeps the image small while using the prebuilt wheels.
 FROM python:3.11-slim
 
-# WHY these system packages: ffmpeg is invoked by the video pipeline, and
+# WHY these system packages: ffmpeg is invoked by the video pipeline,
 # importing cv2/mediapipe needs libgl1 + libglib2.0-0 even in a headless
-# container (a missing libglib.2.0 raises ImportError at `import cv2`).
+# container (a missing libglib.2.0 raises ImportError at `import cv2`), and
+# mediapipe's PoseLandmarker dlopens libEGL.so.1 / libGLESv2.so.2 at runtime.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ffmpeg \
         libgl1 \
+        libegl1 \
+        libgles2 \
         libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 

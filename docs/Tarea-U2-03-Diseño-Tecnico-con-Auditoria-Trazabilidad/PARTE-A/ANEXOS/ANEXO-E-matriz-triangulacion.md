@@ -22,4 +22,4 @@ Consolidación de la evidencia de campo proveniente de las entrevistas ([Anexo B
 | :---: | :--- | :--- | :---: | :--- |
 | **H1** | Evaluación visual sin trazabilidad cuantitativa entre sesiones | Entrevistas `3/3`; Cuestionario `0 %` registro semanal; AS-IS pasos 2 y 4 | Falencia | **RF-01**, **RF-07**, **RNF-01** |
 | **H2** | Dificultad en postura articular rápida y necesidad de captura sin marcadores | Entrevistas `3/3`; Cuestionario ítem 10 (`4,00`); AS-IS pasos 2, 3 y 5 | Necesidad | **RF-02**, **RF-03**, **RF-04**, **RNF-04** |
-| **H3** | Demanda de visualización clara de ángulos y confiabilidad métrica | Entrevistas `E2, E3`; Ranking tabla (`1,67`) y gráfica (`2,00`); TO-BE paso 6 | Idea de solución | **RF-08**, **RF-09**, **RNF-05** |
+| **H3** | Demanda de visualización clara de ángulos y confiabilidad métrica | Entrevistas `E2, E3`; Ranking tabla (`1,67`) y gráfica (`2,00`); TO-BE paso 6 | Idea de solución | **RF-08**, **RF-09** |
