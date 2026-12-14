@@ -117,3 +117,22 @@ $$ICC(2,1) = \frac{MS_B - MS_E}{MS_B + (k - 1)MS_E + \frac{k}{n}(MS_R - MS_E)}$$
 * **Lenguaje:** React.
 * **Librerías especificadas en la metodología:** graficación con `Recharts` o `Chart.js`.
 > **Restricciones:** **toda lógica matemática y estadística reside exclusivamente en Python**; React solo renderiza el JSON.
+
+---
+
+## 5. Decisiones Arquitectónicas (ADRs) y Reglas Operativas
+
+Las decisiones estructurales del sistema se documentan individualmente en [docs/ADR/README.md](../ADR/README.md):
+
+| ID | Decisión | Alcance | Enlace |
+| :--- | :--- | :--- | :--- |
+| `ADR-001` | Migración a FastAPI + `BackgroundTasks` + polling (2 s) | `Núcleo obligatorio` | [ADR-001](../ADR/ADR-001-backend-fastapi-background-tasks.md) |
+| `ADR-002` | Renderizado del esqueleto en `<canvas>` overlay en React | `Núcleo obligatorio` | [ADR-002](../ADR/ADR-002-renderizado-esqueleto-canvas-react.md) |
+| `ADR-003` | Persistencia híbrida (SQLite JSON + carpeta local de videos) | `Núcleo obligatorio` | [ADR-003](../ADR/ADR-003-persistencia-historial-y-videos.md) |
+| `ADR-004` | Stack de UI (Tailwind + Recharts + Shadcn UI + Zustand) | `Ampliación voluntaria` | [ADR-004](../ADR/ADR-004-stack-ui-tailwind-y-estado-sincronizado.md) |
+
+### Contratos tácticos y soporte de artefactos Kinovea
+- **Compatibilidad de entrada Kinovea (alcance exclusivo Kinovea):** el backend acepta de forma flexible `.json` (exportación nativa), `.csv` (exportación tabular) y `.kva` (proyecto XML) de Kinovea. El cálculo angular/estadístico funciona con `.json` o `.csv`, mientras que `.kva` certifica el rango exacto de frames y aporta la calibración/píxeles de pantalla para proyectar tríadas calibradas (`cm`) sobre el `<canvas>`.
+- **Contrato por fotograma (`GET /analysis/{id}`):** acordar propiedades exactas (`frame_index`, `timestamp`, `landmarks` con `x, y, z, visibility`, `kinovea_points` opcional normalizado `[0, 1]`, `calculated_angles`, `status_badge`).
+- **Normalización de FPS:** confirmar si BlazePose procesa FPS nativos o aplica *downsampling* fijo a `30 FPS`.
+- **Umbrales de `status_badge`:** fijar los valores numéricos exactos en Python (ej. `visibility < 0.65` → `LOW_CONFIDENCE` / badge amarillo de oclusión).
