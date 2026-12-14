@@ -1,5 +1,6 @@
 """Unit tests for backend/src/api/app.py Flask application."""
 
+import json
 import os
 import sys
 import tempfile
@@ -323,6 +324,176 @@ class TestApp(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             _probe_video_bytes(b"not-a-valid-mp4-file")
         self.assertIn("not an MP4 or undecodable video", str(ctx.exception))
+
+    def _create_session_csv(self, sid="tiro_test"):
+        """Create a minimal session directory with angulos_tiro.csv at 30 FPS."""
+        session_dir = os.path.join(self.tmp_dir.name, sid)
+        os.makedirs(session_dir, exist_ok=True)
+        mp_csv = os.path.join(session_dir, "angulos_tiro.csv")
+        pd.DataFrame(
+            [
+                {
+                    "frame": i,
+                    "timestamp": i / 30.0,
+                    "ángulo_codo": 90.0 + i,
+                    "ángulo_rodilla": 120.0,
+                    "ángulo_hombro": 45.0,
+                    "fase_asignada": "preparacion",
+                }
+                for i in range(10)
+            ]
+        ).to_csv(mp_csv, index=False)
+        return session_dir
+
+    @patch("src.api.app._import_comparacion")
+    def test_comparacion_happy_path(self, mock_import_comp):
+        """GET /api/sesiones/<sid>/comparacion writes outputs and returns metrics."""
+        session_dir = self._create_session_csv("tiro1")
+        kinovea_file = os.path.join(session_dir, "kinovea.csv")
+        kva_file = os.path.join(session_dir, "kinovea.kva")
+        with open(kinovea_file, "w", encoding="utf-8") as f:
+            f.write("Time\n")
+        with open(kva_file, "w", encoding="utf-8") as f:
+            f.write("<KinoveaVideoAnalysis/>")
+
+        df_alineado = pd.DataFrame(
+            {
+                "frame": [0, 1, 2, 3, 4],
+                "timestamp": [0.0, 1 / 30.0, 2 / 30.0, 3 / 30.0, 4 / 30.0],
+                "angulo_codo_mediapipe": [90.0, 91.0, 92.0, 93.0, 94.0],
+                "angulo_codo_kinovea": [89.0, 90.0, 91.0, 92.0, 93.0],
+                "delta_codo": [1.0, 1.0, 1.0, 1.0, 1.0],
+            }
+        )
+        metricas_mock = {
+            "n_pares": 5,
+            "mae_grados": 1.0,
+            "rmse_grados": 1.0,
+            "sesgo_grados": 1.0,
+            "frame_inicio": 0,
+            "frame_fin": 4,
+            "icc_2_1": 0.99,
+            "icc_2_1_ci95": [0.95, 1.0],
+            "icc_2_1_pvalor": 1e-5,
+            "frames_descartados": [],
+            "n_kinovea": 5,
+            "fuente_alineacion": "kva_trackpoints_certificado",
+            "certificacion_kva": {"frame_inicio": 0, "frame_fin": 4},
+        }
+        fake_mod = MagicMock()
+        fake_mod.comparar.return_value = (df_alineado, metricas_mock)
+        mock_import_comp.return_value = fake_mod
+
+        res = self.client.get(
+            "/api/sesiones/tiro1/comparacion?kinovea=kinovea.csv&kva=kinovea.kva"
+        )
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+
+        # WHY assertAlmostEqual on fps: 1 / median(diffs) has float precision
+        # around 30.0 depending on CSV roundtrip.
+        fake_mod.comparar.assert_called_once()
+        args, kwargs = fake_mod.comparar.call_args
+        self.assertEqual(args[0], os.path.normpath(kinovea_file))
+        self.assertEqual(args[1], os.path.join(session_dir, "angulos_tiro.csv"))
+        self.assertAlmostEqual(kwargs["fps"], 30.0, places=5)
+        self.assertEqual(kwargs["ruta_kva"], os.path.normpath(kva_file))
+
+        self.assertEqual(data["n_pares"], 5)
+        self.assertEqual(data["mae_grados"], 1.0)
+        self.assertEqual(data["fuente_alineacion"], "kva_trackpoints_certificado")
+
+        expected_csv = os.path.join(session_dir, "comparacion_codo.csv")
+        expected_json = os.path.join(session_dir, "metricas_codo.json")
+        self.assertEqual(
+            data["outputs"],
+            {"comparacion_csv": expected_csv, "metricas_json": expected_json},
+        )
+        self.assertTrue(os.path.isfile(expected_csv))
+        self.assertTrue(os.path.isfile(expected_json))
+        with open(expected_json, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), metricas_mock)
+
+    def test_comparacion_missing_kinovea_param_returns_400(self):
+        """GET /api/sesiones/<sid>/comparacion without kinovea param returns 400."""
+        self._create_session_csv("tiro1")
+        res = self.client.get("/api/sesiones/tiro1/comparacion")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("kinovea", res.get_json().get("error", ""))
+
+    def test_comparacion_traversal_rejected_400(self):
+        """Traversal attempts in sid, kinovea, or kva must return 400."""
+        self._create_session_csv("tiro1")
+
+        # sid traversal
+        res_sid = self.client.get("/api/sesiones/..secret/comparacion?kinovea=k.csv")
+        self.assertEqual(res_sid.status_code, 400)
+
+        # kinovea traversal (relative parent and absolute path)
+        for bad_kin in ("../outside.csv", "/etc/passwd"):
+            res = self.client.get(
+                f"/api/sesiones/tiro1/comparacion?kinovea={bad_kin}"
+            )
+            self.assertEqual(res.status_code, 400)
+
+        # kva traversal (relative parent and absolute path)
+        for bad_kva in ("../outside.kva", "/etc/passwd"):
+            res = self.client.get(
+                f"/api/sesiones/tiro1/comparacion?kinovea=kinovea.csv&kva={bad_kva}"
+            )
+            self.assertEqual(res.status_code, 400)
+
+    def test_comparacion_missing_session_or_file_returns_404(self):
+        """Missing session or missing kinovea file returns 404."""
+        res_sid = self.client.get(
+            "/api/sesiones/nonexistent/comparacion?kinovea=kinovea.csv"
+        )
+        self.assertEqual(res_sid.status_code, 404)
+
+        self._create_session_csv("tiro1")
+        res_file = self.client.get(
+            "/api/sesiones/tiro1/comparacion?kinovea=does_not_exist.csv"
+        )
+        self.assertEqual(res_file.status_code, 404)
+
+    def test_comparacion_kva_mismatch_returns_422(self):
+        """Mismatched .kva frame range vs Kinovea CSV raises ValueError -> 422."""
+        session_dir = self._create_session_csv("tiro1")
+
+        # Synthetic Kinovea CSV covering frames 0..4 (t = 0..4/30)
+        kinovea_csv = os.path.join(session_dir, "kinovea.csv")
+        header = (
+            '"Time";"Ángulo 1.o/0/X";"Ángulo 1.o/0/Y";'
+            '"Ángulo 1.a/0/X";"Ángulo 1.a/0/Y";'
+            '"Ángulo 1.b/0/X";"Ángulo 1.b/0/Y"'
+        )
+        rows = [header]
+        for i in range(5):
+            t_str = str(round(i / 30.0, 6)).replace(".", ",")
+            rows.append(f'"{t_str}";"100";"100";"200";"100";"100";"200"')
+        with open(kinovea_csv, "w", encoding="utf-8") as f:
+            f.write("\n".join(rows))
+
+        # Synthetic .kva certifying frames 10..14 (mismatch with CSV 0..4)
+        kva_path = os.path.join(session_dir, "mismatch.kva")
+        trackpoints = "\n".join(
+            f'<TrackPoint UserX="100" UserY="100" UserTime="{i}" Timestamp="{i * 3000}"/>'
+            for i in range(10, 15)
+        )
+        kva_xml = (
+            "<KinoveaVideoAnalysis>"
+            "<AverageTimeStampsPerFrame>3000</AverageTimeStampsPerFrame>"
+            f"<Track>{trackpoints}</Track>"
+            "</KinoveaVideoAnalysis>"
+        )
+        with open(kva_path, "w", encoding="utf-8") as f:
+            f.write(kva_xml)
+
+        res = self.client.get(
+            "/api/sesiones/tiro1/comparacion?kinovea=kinovea.csv&kva=mismatch.kva"
+        )
+        self.assertEqual(res.status_code, 422)
+        self.assertIn("error", res.get_json())
 
 
 if __name__ == "__main__":

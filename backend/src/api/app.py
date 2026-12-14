@@ -35,6 +35,7 @@ of loose artifacts still yields a clean listing.
 import contextlib
 import csv
 import glob
+import json
 import os
 import re
 import subprocess
@@ -275,6 +276,68 @@ def create_app(results_dir=None):
         if not os.path.isfile(png_path):
             return jsonify({"error": "session '%s' has no profile image" % sid}), 404
         return send_file(png_path, mimetype="image/png", conditional=True)
+
+    @app.get("/api/sesiones/<sid>/comparacion")
+    def sesion_comparacion(sid):
+        """Compute the Kinovea-vs-MediaPipe elbow comparison for a session.
+
+        Query parameters (both optional-safe, resolved relative to the
+        session directory):
+          - kinovea: required, path to the Kinovea CSV export.
+          - kva: optional, path to the Kinovea project (.kva) XML; when
+            given, the frame range is certified and must match the CSV.
+
+        Returns the metricas JSON plus output file paths in "outputs".
+        """
+        error = _reject_traversal(sid)
+        if error is not None:
+            return error
+        results_dir = app.config["RESULTS_DIR"]
+        session_dir = os.path.join(results_dir, sid)
+        mp_csv = os.path.join(session_dir, CSV_FILENAME)
+        if not os.path.isfile(mp_csv):
+            return jsonify({"error": "session '%s' has no analysis CSV" % sid}), 404
+        kinovea_rel = request.args.get("kinovea")
+        if not kinovea_rel:
+            return jsonify({"error": "missing query parameter 'kinovea'"}), 400
+        kinovea_path = _session_file(session_dir, kinovea_rel)
+        if kinovea_path is None:
+            return jsonify({"error": "invalid 'kinovea' path (traversal)"}), 400
+        kva_path = None
+        kva_rel = request.args.get("kva")
+        if kva_rel is not None:
+            if not kva_rel:
+                return jsonify({"error": "invalid 'kva' path"}), 400
+            kva_path = _session_file(session_dir, kva_rel)
+            if kva_path is None:
+                return jsonify({"error": "invalid 'kva' path (traversal)"}), 400
+        try:
+            comparacion = _import_comparacion()
+            fps = _derive_fps_from_csv(mp_csv)
+            if fps is None or not fps > 0:
+                fps = 30.0
+            alineado, metricas = comparacion.comparar(
+                kinovea_path, mp_csv, fps=fps, ruta_kva=kva_path)
+        except ValueError as exc:
+            return jsonify({"error": str(exc)}), 422
+        except OSError as exc:
+            return jsonify({"error": "file not found: %s" % exc}), 404
+        except ImportError as exc:
+            return jsonify({"error": "missing dependency: %s" % exc}), 500
+
+        out_csv = os.path.join(session_dir, "comparacion_codo.csv")
+        out_json = os.path.join(session_dir, "metricas_codo.json")
+        alineado.to_csv(out_csv, index=False)
+        with open(out_json, "w", encoding="utf-8") as f:
+            json.dump(metricas, f, indent=2, ensure_ascii=False)
+        response = dict(metricas)
+        response["outputs"] = {
+            "comparacion_csv": os.path.join(results_dir, sid,
+                                             "comparacion_codo.csv"),
+            "metricas_json": os.path.join(results_dir, sid,
+                                          "metricas_codo.json"),
+        }
+        return jsonify(response)
 
     @app.post("/api/analizar")
     def analizar_upload():
@@ -665,6 +728,68 @@ def _import_analysis():
         sys.path.insert(0, backend_root)
     from src.core import analisis_tiro
     return analisis_tiro
+
+
+def _import_comparacion():
+    """Import the Kinovea comparison core (comparacion_kinovea).
+
+    Same lazy-import pattern as _import_analysis: only pay the import cost
+    (and require pingouin/mediapipe deps) when the comparison endpoint is
+    first called.
+    """
+    backend_root = _backend_root()
+    if backend_root not in sys.path:
+        sys.path.insert(0, backend_root)
+    from src.core import comparacion_kinovea
+    return comparacion_kinovea
+
+
+def _session_file(session_dir, rel):
+    """Join rel to session_dir, rejecting paths that escape it.
+
+    Args:
+        session_dir: absolute session directory (validated by the caller).
+        rel: relative path (e.g. 'tiro1.csv' or 'sub/dir/file.csv').
+
+    Returns:
+        The normalized absolute path, or None when rel is not a safe
+        relative path (empty, absolute, or containing '..' components).
+    """
+    if not rel or os.path.isabs(rel) or ".." in rel.replace("\\", "/").split("/"):
+        return None
+    return os.path.normpath(os.path.join(session_dir, rel))
+
+
+def _derive_fps_from_csv(path):
+    """Derive fps from the 'timestamp' column of a session CSV.
+
+    Args:
+        path: CSV path (must have a 'timestamp' column; returns None when
+            unreadable or has fewer than 2 distinct timestamps).
+
+    Returns:
+        fps as a float, or None when it cannot be derived.
+    """
+    import statistics
+
+    timestamps = []
+    try:
+        with open(path, newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                raw = row.get("timestamp")
+                if raw not in (None, ""):
+                    try:
+                        timestamps.append(float(raw))
+                    except ValueError:
+                        continue
+    except OSError:
+        return None
+    if len(timestamps) < 2:
+        return None
+    diffs = sorted(b - a for a, b in zip(timestamps, timestamps[1:]))
+    if diffs[-1] <= 0:
+        return None
+    return 1.0 / statistics.median(diffs)
 
 
 def _uploads_base(results_dir):
